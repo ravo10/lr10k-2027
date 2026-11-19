@@ -34,8 +34,54 @@ namespace LoadSafety
     inline bool OverLimit(double loadN, double limitN) { return std::fabs(loadN) >= limitN; }
 
     /**
+        @brief  Tells if the crosshead is really moving, from the extension reading.
+        @details The 50 N blocker used to treat the crosshead as moving whenever the status text was not "Ready".
+                 That text is rarely "Ready" before a test (every command sets it to "... %", and a jog ends with
+                 "Stopped fast movement"), so pushing the standing load cell by hand above 50 N sent a Stop and a
+                 warning sound about once a second. Now the crosshead counts as moving only if the extension
+                 changed by at least minStepMm within the last holdMs.
+                 (1 count = 1/15556 mm; 0.001 mm is about 15 counts, so the slowest jog is still seen within 1 s.)
+    **/
+    class MotionDetector
+    {
+    public:
+        explicit MotionDetector(double minStepMm = 0.001, long long holdMs = 1000)
+            : m_minStepMm(minStepMm), m_holdMs(holdMs) {}
+
+        //! @return true if the crosshead has moved within the last holdMs.
+        bool Update(double extensionMm, long long nowMs)
+        {
+            if (!m_hasReference)
+            {
+                m_hasReference = true;
+                m_referenceMm = extensionMm;
+                return false;
+            }
+            if (std::fabs(extensionMm - m_referenceMm) >= m_minStepMm)
+            {
+                m_referenceMm = extensionMm;
+                m_moved = true;
+                m_lastMoveMs = nowMs;
+            }
+            return m_moved && nowMs - m_lastMoveMs <= m_holdMs;
+        }
+
+        //! Forget the position (e.g. when the machine disconnects or the distance is reset).
+        void Reset() { m_hasReference = false; m_moved = false; }
+
+    private:
+        double m_minStepMm;
+        long long m_holdMs;
+
+        bool m_hasReference = false;
+        double m_referenceMm = 0.0;
+        bool m_moved = false;
+        long long m_lastMoveMs = 0;
+    };
+
+    /**
         @brief  Stops crosshead movement that pushes the load above a limit, but lets the user move away again.
-        @details While active (the crosshead may be moving and no test runs), a stop is asked for when the load
+        @details While active (the crosshead is moving, see MotionDetector, and no test runs), a stop is asked for when the load
                  is above the limit AND has risen since the lowest load seen in this movement. So:
                  - moving down onto something: 0 N -> 51 N, stop;
                  - already above the limit (e.g. a clamped specimen) and moving so the load drops: no stop

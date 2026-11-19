@@ -14,6 +14,7 @@ static int g_failures = 0;
 #define CHECK(cond) do { if (!(cond)) { std::printf("FAIL line %d: %s\n", __LINE__, #cond); ++g_failures; } } while (0)
 
 using LoadSafety::Guard;
+using LoadSafety::MotionDetector;
 
 static void test_effective_limit()
 {
@@ -86,6 +87,57 @@ static void test_custom_limit()
     CHECK(g.Update(true, 501.0, 100));
 }
 
+static void test_motion_detector()
+{
+    MotionDetector m; // 0.001 mm within 1000 ms
+    long long t = 0;
+    CHECK(!m.Update(10.0, t));            // first reading: only the reference
+    CHECK(!m.Update(10.0, t += 50));      // standing still
+    CHECK(!m.Update(10.0005, t += 50));   // less than 0.001 mm (encoder noise)
+    CHECK(m.Update(10.002, t += 50));     // moved
+    CHECK(m.Update(10.002, t += 900));    // still counts as moving within 1 s
+    CHECK(!m.Update(10.002, t += 200));   // stopped for more than 1 s
+    // Slowest jog, about 0.1 mm/min (0.0017 mm/s): seen within about a second
+    bool seen = false;
+    for (int i = 0; i < 25 && !seen; ++i)
+        seen = m.Update(10.002 + 0.0017 * (i + 1) * 0.05, t += 50);
+    CHECK(seen);
+    m.Reset();
+    CHECK(!m.Update(50.0, t += 50));      // after a reset, a new position is not a movement
+}
+
+static void test_hand_push_while_standing_still()
+{
+    // The machine is set up and waiting, nobody jogs; a student pushes the load cell by hand, unevenly,
+    // up to -120 N for 10 s. The crosshead does not move, so the blocker must not stop or beep.
+    MotionDetector m;
+    Guard g;
+    long long t = 0;
+    int stops = 0;
+    for (int i = 0; i < 200; ++i)
+    {
+        const double load = -(i * 0.6) - (i % 7) * 4.0; // rising, with a wobble of several newtons
+        const bool moving = m.Update(25.0, t += 50);
+        if (g.Update(moving, load, t))
+            ++stops;
+    }
+    CHECK(stops == 0);
+
+    // The same push while jogging down does stop the crosshead
+    long long t2 = 0;
+    MotionDetector m2;
+    Guard g2;
+    stops = 0;
+    for (int i = 0; i < 200; ++i)
+    {
+        const double load = -(i * 0.6);
+        const bool moving = m2.Update(25.0 - i * 0.01, t2 += 50);
+        if (g2.Update(moving, load, t2))
+            ++stops;
+    }
+    CHECK(stops >= 1);
+}
+
 int main()
 {
     test_effective_limit();
@@ -95,6 +147,8 @@ int main()
     test_noise_while_stationary_above_the_limit();
     test_inactive_resets();
     test_custom_limit();
+    test_motion_detector();
+    test_hand_push_while_standing_still();
 
     if (g_failures == 0)
         std::printf("load_safety_test: all tests passed\n");

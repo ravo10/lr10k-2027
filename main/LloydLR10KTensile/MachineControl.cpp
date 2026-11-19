@@ -339,7 +339,7 @@ void LR10KControlSystem::WatchdogTick()
 /**
     @brief  Software load safety, once per frame on the GUI thread (see LoadSafety.h).
     @details - A running test is ended when the load reaches the load limit ("Limits inside LR 10K", at most 10 kN).
-             - Moving the crosshead without a test: stopped when the load rises above 50 N ("Translation load
+             - Moving the crosshead without a test (the extension reading changes, see LoadSafety::MotionDetector): stopped when the load rises above 50 N ("Translation load
                blocker", on by default) or above the load limit. Moving so that the load drops is allowed.
              Both used to run in a background thread that was no longer started (since Feb. 2026).
 **/
@@ -349,16 +349,19 @@ void LR10KControlSystem::LoadSafetyTick()
     static LoadSafety::Guard blocker(LoadSafety::kTranslationBlockerN);
     static LoadSafety::Guard limitWhileMoving(LoadSafety::kMachineCapacityN);
     static double limitGuardLimitN = LoadSafety::kMachineCapacityN;
+    static LoadSafety::MotionDetector motion;
 
     const LR10KStatus::Snapshot status = LR10KAppGlobals::MachineStatus().Get();
     if (mainGUIGlobals::useDemoMode || !status.machineConnected)
     {
         blocker.Update(false, 0.0, 0);
         limitWhileMoving.Update(false, 0.0, 0);
+        motion.Reset();
         return;
     }
 
-    const double loadN = Measurement().FromReadings(machine.Readings()).loadNewton;
+    const LR10KMeasurement::Sample sample = Measurement().FromReadings(machine.Readings());
+    const double loadN = sample.loadNewton;
     const long long now = SteadyNowMs();
 
     // The user's limit is in the display unit (N or lbf)
@@ -377,10 +380,13 @@ void LR10KControlSystem::LoadSafetyTick()
         return;
     }
 
-    // Moving the crosshead without a test (the machine reports something else than "Ready" after a jog command)
+    // Moving the crosshead without a test: the extension reading must really be changing. (This used to be
+    // "status is not Ready", which was true while the crosshead stood still, so pushing the load cell by hand
+    // above 50 N sent a Stop and a warning sound about once a second.)
+    const bool crossheadMoving = motion.Update(sample.extensionMm, now);
     const bool moving = !testStarted
         && LR10KAppGlobals::shutLR10KDownIfLoadToHigh // set by the up/down commands, cleared when a test starts
-        && std::strcmp(status.status, "Ready") != 0;
+        && crossheadMoving;
 
     if (limitGuardLimitN != limitN)
     {
