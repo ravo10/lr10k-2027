@@ -131,6 +131,57 @@ static void test_few_points()
     CHECK(p.elastic.last - p.elastic.first + 1 >= Options{}.minPoints);
 }
 
+/**
+    A fast test, sampled in time: the crosshead moves at a constant speed, so the samples are evenly spaced in
+    extension, and the elastic part (aluminium: about 0.4 % of a 16 % elongation) gets only a few of them.
+**/
+static Curve MakeTimedTest(const Material& m, int samples, double elongationMm, double noiseN = 0.0, unsigned seed = 1)
+{
+    Curve c;
+    std::mt19937 rng(seed);
+    std::normal_distribution<double> noise(0.0, noiseN > 0 ? noiseN : 1e-12);
+    auto strainAt = [&](double stress) { return stress / m.E + 0.002 * std::pow(stress / m.rp02, m.n); };
+    for (int i = 0; i < samples; ++i)
+    {
+        const double x = elongationMm * i / (samples - 1);
+        const double strain = x / kL0;
+        double lo = 0.0, hi = m.uts; // The stress at this strain (Ramberg-Osgood, up to the UTS)
+        if (strainAt(hi) <= strain)
+            lo = hi;
+        else
+            for (int k = 0; k < 60; ++k) { const double mid = 0.5 * (lo + hi); (strainAt(mid) < strain ? lo : hi) = mid; }
+        c.push_back({ (float)x, (float)(lo * kA0 + (i > 0 ? noise(rng) : 0.0)) });
+    }
+    return c;
+}
+
+static void test_fast_test()
+{
+    // 2 x 2 mm aluminium pulled fast: 150 samples over 8 mm, about 4 of them on the elastic part
+    const Material al{ 70000, 250, 12, 310 };
+    const Curve c = MakeTimedTest(al, 150, 8.0);
+    CHECK(!FindElasticLineWith(c, Options{}).ok); // What used to happen: nothing placed
+    const Placement p = Place(c, kL0);
+    CHECK(p.elastic.ok);
+    CHECK(p.elastic.Samples() >= 2 && p.elastic.Samples() < Options{}.minPoints);
+    NEAR_REL(p.elastic.slope, al.E * kA0 / kL0, 0.25); // Rough, from a few samples
+    CHECK(p.yield.found);
+    NEAR_REL(p.yield.y / kA0, al.rp02, 0.10);
+
+    // Even faster (2 samples below 50 % of the maximum load): still the limits, from the last resort
+    const Placement faster = Place(MakeTimedTest(al, 60, 8.0), kL0);
+    CHECK(faster.elastic.ok);
+
+    // A little slower, with noise: the normal search or the wider windows
+    for (unsigned seed = 1; seed <= 10; ++seed)
+    {
+        const Placement q = Place(MakeTimedTest(al, 600, 8.0, 3.0, seed), kL0);
+        CHECK(q.elastic.ok);
+        CHECK(q.yield.found);
+        NEAR_REL(q.yield.y / kA0, al.rp02, 0.10);
+    }
+}
+
 static void test_yield_plateau()
 {
     // Mild steel: straight to 300 N/mm^2 (upper yield), drops to a plateau at 280, then hardens to 420
@@ -196,6 +247,7 @@ int main()
     test_few_points();
     test_yield_plateau();
     test_brittle_and_bad_input();
+    test_fast_test();
 
     if (g_failures == 0)
         std::printf("auto_points_test: all tests passed\n");

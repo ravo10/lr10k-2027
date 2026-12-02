@@ -10,7 +10,8 @@
                   of 20 % of the maximum load are fitted with a line (least squares); of those that are straight
                   (R^2 >= 0.995), the steepest is taken. This skips the soft start of a test (slack, the grips
                   settling), where the old fixed limits (sample 10 and 50, or 0.05 % .. 0.25 % strain) often were.
-                  The two E-modulus limits are put at the ends of that window.
+                  The two E-modulus limits are put at the ends of that window. A fast test with few samples on the
+                  elastic part falls back to wider windows (FindElasticLine).
                2. Rp0.2: the elastic line moved by 0.2 % strain (0.002 * L0 in extension) to the right; the yield
                   point is where the curve falls below it. The line starts where the fitted line reaches zero
                   load, not at extension 0, so the slack at the start is not counted as strain (as the tensile
@@ -44,6 +45,8 @@ namespace AutoPoints
         //! The extension where the line reaches zero load (the start of the elastic part, without the slack).
         double ExtensionAtZeroLoad() const { return slope != 0.0 ? -intercept / slope : 0.0; }
         double LoadAt(double extension) const { return slope * extension + intercept; }
+        //! How many samples the line was fitted on (few: the E-modulus is rough).
+        int Samples() const { return first >= 0 && last >= first ? last - first + 1 : 0; }
     };
 
     struct Options
@@ -100,9 +103,9 @@ namespace AutoPoints
         return best;
     }
 
-    //! The elastic line (see the file description). line.ok == false if the curve has too little data.
+    //! One search for the elastic line with these options (see FindElasticLine).
     template <class Curve>
-    Line FindElasticLine(const Curve& curve, const Options& options = {})
+    Line FindElasticLineWith(const Curve& curve, const Options& options)
     {
         const int top = MaxLoadIndex(curve);
         if (top < options.minPoints)
@@ -133,6 +136,46 @@ namespace AutoPoints
                 straightest = line;
         }
         return steepest.ok ? steepest : straightest; // No window straight enough (a very curved test): the straightest
+    }
+
+    /**
+        @brief  The elastic line (see the file description). line.ok == false if the curve has too little data.
+        @details A fast test of a stiff material (aluminium, steel) passes the elastic part in a fraction of a
+                 second, so few samples lie on it: no 20 % window had `minPoints` samples, and nothing was placed.
+                 Then wider windows with fewer samples are tried, and at last the line from about 10 % to 50 %
+                 of the maximum load. Such a line rests on a few samples: Line::Samples() tells how many.
+    **/
+    template <class Curve>
+    Line FindElasticLine(const Curve& curve, const Options& options = {})
+    {
+        Line line = FindElasticLineWith(curve, options);
+        if (line.ok)
+            return line;
+
+        Options wider = options;
+        wider.searchFrom = 0.05;
+        wider.searchTo = 0.70;
+        wider.windowSpan = 0.30;
+        wider.minPoints = 3;
+        line = FindElasticLineWith(curve, wider);
+        if (line.ok)
+            return line;
+
+        // The last resort: from the first sample at 10 % of the maximum load to the first at 50 % (at least 2)
+        const int top = MaxLoadIndex(curve);
+        if (top < 5) // Hardly a test
+            return {};
+        int a = -1, b = -1;
+        for (int i = 0; i <= top; ++i)
+        {
+            if (a < 0 && curve[i].y >= options.searchFrom * curve[top].y) a = i;
+            if (b < 0 && curve[i].y >= options.searchTo * curve[top].y) b = i;
+        }
+        if (a < 0 || b < 0)
+            return {};
+        if (b <= a)
+            b = a + 1 <= top ? a + 1 : a;
+        return FitRange(curve, a, b);
     }
 
     //! A point on the curve (interpolated between two samples).

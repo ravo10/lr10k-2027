@@ -452,7 +452,7 @@ bool AppCalculator::AutoPlacePoints(TabControl::TabTestDataClass* tabData, bool 
     const AutoPoints::Placement placement = AutoPoints::Place(curve, knownLength ? specimen.length : 0.0, includeYield && !bending);
     if (!placement.elastic.ok)
     {
-        DockingApps::console.AddLog("[warning] Could not find the straight (elastic) part of the curve: too little data. Place the points by hand.");
+        DockingApps::console.AddLog("[warning] Could not find the straight (elastic) part of the curve: too little data (or no rising load). Place the points by hand.");
         return false;
     }
 
@@ -481,6 +481,9 @@ bool AppCalculator::AutoPlacePoints(TabControl::TabTestDataClass* tabData, bool 
             placed, placement.elastic.r2,
             placement.yield.found ? ", the yield strength at 0.2 % offset (Rp0.2) and the proportional limit at 0.01 % (Rp0.01)" // (an argument, not part of the format: one % sign)
             : (includeYield && !bending && !knownLength ? "; no yield point: enter the gauge length first" : ""));
+        if (placement.elastic.Samples() < AutoPoints::Options{}.minPoints)
+            DockingApps::console.AddLog("[warning] Only %d samples on the straight part of the curve (a fast test): the E-modulus and the yield point are rough. A slower test speed gives more.",
+                placement.elastic.Samples());
         tabData->NeedsRecalculation.markAsUnsaved = true;
         tabData->NeedsRecalculation.recalculate = true;
     }
