@@ -339,6 +339,8 @@ void AppCalculator::CalculateStressPoints(TabControl::TabTestDataClass* tabData,
     }
 
     tabData->notchResults = tabData->IsNotched() ? TestCalc::CalculateNotched(specimen, SamplesOf(tabData), tabData->smoothStrength) : TestCalc::NotchResults{};
+    // The speed only matters for the E-modulus (and the yield on its line); not for a notched specimen
+    tabData->speedAdvice = tabData->IsNotched() ? TestCalc::SpeedAdvice{} : TestCalc::AdviseSpeed(SamplesOf(tabData), MarkedPointsOf(tabData), tabData->settings_speedAndPlot[0] /* mm/min */);
 
     if (results.modulusCalculated && tabData->IsNotched() && !TestData::HasId(tabData->plot_dataPoints, 5))
         tabData->calcYoungsModulus = 0.0f; // Notched, no limits placed: no E-modulus (not a material value)
@@ -370,6 +372,8 @@ void AppCalculator::CalculateCompressionBendMomentAndUTS(TabControl::TabTestData
 
     const TestCalc::BendingResults results = TestCalc::CalculateBending3Point(SpecimenOf(tabData), SamplesOf(tabData), MarkedPointsOf(tabData),
         tabData->LR10OffsetZeroPointExtensionAxis, { UTS.x, UTS.y }, 0.5 * unitConv_dist, 2.0 * unitConv_dist);
+
+    tabData->speedAdvice = TestCalc::AdviseSpeed(SamplesOf(tabData), MarkedPointsOf(tabData), tabData->settings_speedAndPlot[0] /* mm/min */);
 
     tabData->calcData_Compression[0] = results.maxLoad;         // Load             (max y)
     tabData->calcData_Compression[1] = results.maxTravel;       // Travel distance  (max x)
@@ -417,6 +421,37 @@ void AppCalculator::SetGlobalMaterialProperties(TabControl::TabTestDataClass* /*
     LR10KAppGlobals::calc_diameter = diameter;
 
     DockingApps::mainFileSystem.SaveApplicationSettings();
+}
+
+void AppCalculator::DrawSpeedAdvice(TabControl::TabTestDataClass* tabData, bool compact)
+{
+    if (tabData == nullptr || !tabData->test_finished || !tabData->speedAdvice.tooFast)
+        return;
+    const TestCalc::SpeedAdvice& advice = tabData->speedAdvice;
+    // The test speed is stored in mm/min; shown (and the suggestion rounded) in the current unit
+    const char* speedUnit = LR10KAppGlobals::GetUnitOption<const char*>(2);
+    const double speed = (double)tabData->settings_speedAndPlot[0] * LR10KAppGlobals::GetUnitOption<double>(8);
+    const double suggested = TestCalc::RoundSpeedDown(speed * (advice.samples > 1 ? advice.samples : 1) / 20.0);
+    const bool bending = !tabData->tension && tabData->compressionOptionPicked == 1;
+    const char* modulus = bending ? "flexural modulus" : "E-modulus";
+
+    char text[512];
+    if (compact)
+        std::snprintf(text, sizeof(text), "Too fast for a trusted %s: only %d samples between the E-modulus limits. Next time, lower the test speed from %.1f to about %g %s.",
+            modulus, advice.samples, speed, suggested, speedUnit);
+    else
+        std::snprintf(text, sizeof(text), "Test too fast for a trusted %s: only %d samples lie between the E-modulus limits (at least 10 are needed, "
+            "about 20 is good). The machine sends about 10 samples per second, so a stiff material passes the straight part "
+            "in a fraction of a second, and noise or a lag between the load and the extension decides the result%s. "
+            "Next time, lower the test speed from %.1f to about %g %s (at least until past the yield point).",
+            modulus, advice.samples, bending ? "" : ", also for the yield point (Rp0.2), which uses its line",
+            speed, suggested, speedUnit);
+
+    ImGui::PushStyleColor(ImGuiCol_Text, ThemeApply::Col(CurrentThemePalette().textWarning));
+    ImGui::TextWrapped("%s", text);
+    ImGui::PopStyleColor();
+    if (compact)
+        ImGui::SetItemTooltip("The E-modulus (and the yield point on its line) rests on too few samples. More in\nCalculator > Stress Calculation > E-Modulus. Moving the E-modulus limits further apart can help a little.");
 }
 
 void AppCalculator::DrawNotchedResults(TabControl::TabTestDataClass* tabData)
@@ -1381,6 +1416,7 @@ void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalcul
                     else
                         str2.append(LR10KAppGlobals::GetUnitOption<const char*>(7));
                     Extra::tools.TextWithBackground(colorText2, IM_COL32(52, 52, 52, 250), str2.c_str(), (double)tabData->calcYoungsModulus);
+                    DockingApps::calculator.DrawSpeedAdvice(tabData, false); // Too fast for a trusted E-modulus
                     ImGui::Spacing();
 
                     ImGui::PopFont();

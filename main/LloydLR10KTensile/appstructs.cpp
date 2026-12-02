@@ -3539,6 +3539,9 @@ void AppMainWidgets::PlotWindowDraw(TabControl::TabTestDataClass* tabData)
         DockingApps::calculator.DrawStrainStart(tabData, true);
     }
 
+    // Too fast for a trusted E-modulus: a warning with a lower speed for the next test
+    DockingApps::calculator.DrawSpeedAdvice(tabData, true);
+
     ImGui::Spacing();
 
     ImGui::PushFont(Extra::fonts.jetbrainsFont);

@@ -763,6 +763,7 @@ namespace TabControl {
         bool notched = false;                   //!< A notched specimen (dimensions at the notch): see TestCalc::CalculateNotched. Saved.
         double smoothStrength = 0.0;            //!< The un-notched tensile strength of the material (stress unit), for the notch strength ratio; 0 = not given. Saved.
         TestCalc::NotchResults notchResults;    //!< Calculated with the other results (not saved)
+        TestCalc::SpeedAdvice speedAdvice;      //!< Too fast for a trusted E-modulus? Calculated with the other results (not saved)
         //! Notched applies to tension tests only.
         bool IsNotched() const { return notched && tension; }
 
@@ -1129,6 +1130,12 @@ struct AppCalculator
                 Stress Calculation, instead of the E-modulus, yield and strain tabs.
     **/
     void DrawNotchedResults(TabControl::TabTestDataClass* tabData);
+    /**
+        @brief  A visible warning when the test was too fast for a trusted E-modulus (few samples between the
+                E-modulus limits), with a lower speed for the next test. Draws nothing otherwise.
+        @param  compact - One line (above the graph); otherwise wrapped, with the reason (calculator).
+    **/
+    void DrawSpeedAdvice(TabControl::TabTestDataClass* tabData, bool compact);
     /**
         @brief  Places the E-modulus limits, the yield strength (Rp0.2) and the proportional limit (Rp0.01) on the
                 drawn curve (AutoPoints.h).

@@ -343,6 +343,35 @@ static void test_notched()
     CHECK(!TestCalc::CalculateNotched(TestCalc::Specimen{}, data, 0.0).ok);
 }
 
+static void test_speed_advice()
+{
+    using TestCalc::MarkedPoint;
+    // The second aluminium test (40 mm/min, 10 samples/s): limits at 0.023 and 0.064 mm, 2 samples between them
+    const std::vector<TestCalc::Sample> data = { { 0.0, 0.0 }, { 0.006, 864.3 }, { 0.022, 1171.6 }, { 0.039, 1336.1 }, { 0.050, 1505.1 },
+        { 0.067, 3998.6 }, { 0.075, 4264.8 }, { 0.198, 5253.2 } };
+    const std::vector<MarkedPoint> limits = { { 6, { 0.064, 3141.6 } }, { 5, { 0.023, 975.4 } } };
+    const TestCalc::SpeedAdvice a = TestCalc::AdviseSpeed(data, limits, 40.0);
+    CHECK(a.tooFast && a.samples == 2);
+    CHECK(std::fabs(a.suggestedSpeed - 2.0) < 1e-12); // 40 * 2 / 20 = 4 -> 2 mm/min
+
+    // Enough samples: fine. Limits on a sample count it.
+    std::vector<TestCalc::Sample> slow;
+    for (int i = 0; i <= 100; ++i) slow.push_back({ 0.01 * i, 100.0 * i });
+    const std::vector<MarkedPoint> onSamples = { { 5, { 0.10, 1000.0 } }, { 6, { 0.30, 3000.0 } } };
+    const TestCalc::SpeedAdvice b = TestCalc::AdviseSpeed(slow, onSamples, 5.0);
+    CHECK(!b.tooFast && b.samples == 21 && b.suggestedSpeed == 0.0);
+
+    // No limits: no advice
+    CHECK(!TestCalc::AdviseSpeed(slow, {}, 5.0).tooFast);
+    CHECK(!TestCalc::AdviseSpeed({}, onSamples, 5.0).tooFast);
+
+    CHECK(TestCalc::RoundSpeedDown(4.0) == 2.0);
+    CHECK(TestCalc::RoundSpeedDown(7.5) == 5.0);
+    CHECK(TestCalc::RoundSpeedDown(10.0) == 10.0);
+    CHECK(TestCalc::RoundSpeedDown(0.3) == 0.2);
+    CHECK(TestCalc::RoundSpeedDown(0.01) == 0.1);
+}
+
 int main()
 {
     test_points_hand_calculated();
@@ -354,6 +383,7 @@ int main()
     test_toe_compensation();
     test_toe_compensation_limits();
     test_notched();
+    test_speed_advice();
     test_bending();
     test_specimen_for_new_test();
 

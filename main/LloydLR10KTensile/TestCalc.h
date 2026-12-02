@@ -14,6 +14,7 @@
 #include "MaterialCalc.h"
 
 #include <cmath>
+#include <initializer_list>
 #include <vector>
 
 namespace TestCalc
@@ -194,6 +195,60 @@ namespace TestCalc
         r.zeroOffset = atZeroLoad < 0.0 ? 0.0 : (atZeroLoad > first ? first : atZeroLoad);
         r.ok = true;
         return r;
+    }
+
+    //! Was the test slow enough for a trusted E-modulus? See AdviseSpeed().
+    struct SpeedAdvice
+    {
+        bool tooFast = false;       //!< Fewer than `minSamples` samples between the E-modulus limits
+        int samples = 0;            //!< Samples between the E-modulus limits (0 without both limits)
+        double suggestedSpeed = 0.0; //!< A round speed that gives about `wantedSamples` (same unit as the test speed)
+    };
+
+    //! The largest of 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50 ... that is not above `value` (0.1 at least).
+    inline double RoundSpeedDown(double value)
+    {
+        double nice = 0.1;
+        for (double decade = 0.1; decade <= 1e5; decade *= 10.0)
+            for (double step : { 1.0, 2.0, 5.0 })
+                if (step * decade <= value + 1e-12)
+                    nice = step * decade;
+        return nice;
+    }
+
+    /**
+        @brief  Too fast for a trusted E-modulus? Counts the samples between the E-modulus limits.
+        @details The samples come at a fixed rate (about 10 per second), so a fast test of a stiff material passes
+                 the straight elastic part with only a few: the E-modulus (and the offset yield, which uses its
+                 line) then rests on those few, and noise or a lag between the load and the extension decides it.
+                 The suggested speed is the test speed scaled to give about `wantedSamples`, rounded down.
+        @param  testSpeed - The crosshead speed the test ran at (any unit; the suggestion is in the same unit).
+    **/
+    inline SpeedAdvice AdviseSpeed(const std::vector<Sample>& data, const std::vector<MarkedPoint>& points, double testSpeed,
+        int minSamples = 10, int wantedSamples = 20)
+    {
+        SpeedAdvice advice;
+        bool hasLower = false, hasUpper = false;
+        double lower = 0.0, upper = 0.0;
+        for (const MarkedPoint& p : points)
+        {
+            if (p.id == ModulusLower && !hasLower) { lower = p.at.extension; hasLower = true; }
+            if (p.id == ModulusUpper && !hasUpper) { upper = p.at.extension; hasUpper = true; }
+        }
+        if (!hasLower || !hasUpper || data.empty())
+            return advice;
+        if (upper < lower) { const double t = lower; lower = upper; upper = t; }
+
+        // The limits may sit on the smoothed curve, between two samples: a small tolerance
+        const double tolerance = 1e-6 + 1e-6 * std::fabs(upper);
+        for (const Sample& s : data)
+            if (s.extension >= lower - tolerance && s.extension <= upper + tolerance)
+                ++advice.samples;
+
+        advice.tooFast = advice.samples < minSamples;
+        if (advice.tooFast && testSpeed > 0.0)
+            advice.suggestedSpeed = RoundSpeedDown(testSpeed * (advice.samples > 1 ? advice.samples : 1) / wantedSamples);
+        return advice;
     }
 
     //! Results of a notched tension test.
