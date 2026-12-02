@@ -8,7 +8,7 @@ All the files are attached to the **[extensometer-tracking-marker release](https
 |---|---|
 | `ekstensometer-tracking-markers-A4.fs` | A sheet of marker circles for an A4 page, for FlexiDESIGNER 12 |
 | `ekstensometer-tracking-markers-A4.dxf` | The same sheet as `.dxf`, for other laser software |
-| `tensile-tester-extensiometer-placement-guide.zip` | A 3D-printable guide that puts the two markers 60 mm apart (L0 = 60 mm) |
+| `tensile-tester-extensiometer-placement-guide-v2.zip` | A 3D-printable guide that places the two markers: the bottom part (`…placement-guide.STL`), the top plate with the openings 50 mm apart (`…top-50mm.STL` / `.3mf`, with its `.svg`), and the SolidWorks files (the 60 mm top: `…top.SLDPRT`) |
 | `tensile-tester-extensiometer-placement-guide-top.svg` | The text and arrows on top of the placement guide (also in this repository: [docs/extensometer/](extensometer/tensile-tester-extensiometer-placement-guide-top.svg)) |
 | `tensile-tester-specimen-3D-print.zip` | 3D-printable test specimens; one is 1 mm thick and fits the placement guide |
 
@@ -38,7 +38,7 @@ Without a laser cutter, a Ø5 mm hole punch through the green paper, or round gr
 
 ## Placing the markers
 
-1. 3D-print the placement guide from `tensile-tester-extensiometer-placement-guide.zip`:
+1. 3D-print the placement guide from `tensile-tester-extensiometer-placement-guide-v2.zip`:
 
    ![The top of the placement guide: two Ø5 mm openings 60 mm apart](extensometer/placement-guide-top.png)
 
@@ -48,7 +48,7 @@ Without a laser cutter, a Ø5 mm hole punch through the green paper, or round gr
 
 > **Tip: markers 50 mm apart on the printed specimen.** The printed specimen's parallel length is 60 mm, so with the 60 mm guide the marker centres sit right where the shoulders start (see [Test specimens](#test-specimens-3d-printing)). Markers 50 mm apart sit about 5 mm inside each end, where the stress is even, and the specimen is more likely to break between them. No new specimen or mould is needed:
 >
-> - **With a guide:** print [`tensile-tester-extensiometer-placement-guide-top-50mm.STL`](extensometer/tensile-tester-extensiometer-placement-guide-top-50mm.STL) instead of the top part in the zip. It is the same top plate with the two openings moved to 50 mm apart (25 mm each side of the middle); the bottom part is unchanged. Place the markers as above and type **L0 = 50 mm** (or the distance you measured).
+> - **With a guide:** print `tensile-tester-extensiometer-placement-guide-top-50mm.STL` (or `.3mf`) from the v2 zip as the top part (also in this repository: [docs/extensometer/](extensometer/tensile-tester-extensiometer-placement-guide-top-50mm.STL)). It is the same top plate with the two openings moved to 50 mm apart (25 mm each side of the middle); the bottom part is unchanged. Place the markers as above and type **L0 = 50 mm** (or the distance you measured).
 > - **By hand:** mark the middle of the specimen (75 mm from either end) lightly with a pencil on the centre line, and put one marker centre 25 mm on each side of it.
 >
 > Either way, measure the real distance between the centres with a caliper, (outer edge to outer edge + inner edge to inner edge) ÷ 2, and type it as **L0** in the extensometer window.
