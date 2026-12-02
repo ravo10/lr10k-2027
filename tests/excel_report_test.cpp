@@ -317,6 +317,39 @@ static void test_key_results()
     CHECK(k.size() == 2 && !k[0].known && !k[1].known);
 }
 
+static void test_notched()
+{
+    // Notched tension: net-section strength, notch strength ratio, maximum load; no E-modulus or elongation
+    Report r = rectangularReport();   // A = 20 mm^2 (at the notch), F_m = 400 N
+    r.notched = true;
+    r.youngsModulus = 150.0;          // Calculated anyway: not shown
+    auto k = KeyResults(r);
+    CHECK(k.size() == 3);
+    CHECK(k[0].label == "Net-section strength" && k[0].known);
+    NEAR(k[0].value, 20.0);
+    CHECK(k[1].label == "Notch strength ratio" && !k[1].known); // No un-notched strength given
+    CHECK(k[2].label == "Maximum load" && k[2].value == 400.0);
+
+    r.smoothStrength = 16.0;
+    k = KeyResults(r);
+    CHECK(k[1].known);
+    NEAR(k[1].value, 1.25);
+
+    bool hasRatio = false, hasModulus = false, hasNote = false;
+    for (const Section& section : ReportSections(r))
+        for (const Line& line : section.lines)
+        {
+            hasRatio |= line.label == "Notch strength ratio" && line.isNumber && std::fabs(line.number - 1.25) < 1e-12;
+            hasModulus |= line.label == "Young's modulus (E)";
+            hasNote |= line.label == "Notched specimen";
+        }
+    CHECK(hasRatio && !hasModulus && hasNote);
+
+    // Only tension: a compression test keeps its usual results
+    r.kind = TestKind::Compression;
+    CHECK(KeyResults(r)[0].label == "Young's modulus");
+}
+
 int main()
 {
     test_tidy_date();
@@ -329,6 +362,7 @@ int main()
     test_crucial_points();
     test_dimensions_and_area();
     test_same_numbers_as_the_old_export();
+    test_notched();
 
     if (g_failures == 0)
         std::printf("excel_report_test: all tests passed\n");

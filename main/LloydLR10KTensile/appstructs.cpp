@@ -344,6 +344,8 @@ json AppMainFileSystem::CreateJSONDataFromCurrentTab(TabControl::TabTestDataClas
     tabDataJson["compressionOptionPicked"] = tabData->compressionOptionPicked;
 
     tabDataJson["offsetZeroPointExtensionAxis"] = tabData->LR10OffsetZeroPointExtensionAxis; // The test's own, in the saved (SI) units
+    tabDataJson["notchedSpecimen"] = tabData->notched;
+    tabDataJson["smoothTensileStrength"] = tabData->smoothStrength; // Saved (SI) units: N/mm^2
 
     tabDataJson["description"] = tabData->description;
 
@@ -448,6 +450,10 @@ TabControl::TabTestDataClass* AppMainFileSystem::CreateTabTestDataFromJSON(json 
     if (tabDataJson.contains(std::string{ offsetZeroPointExtensionAxis }))
         tabData->LR10OffsetZeroPointExtensionAxis = tabDataJson["offsetZeroPointExtensionAxis"];
 
+    // Notched specimens (newer files); older files are not notched
+    tabData->notched = tabDataJson.contains("notchedSpecimen") && tabDataJson["notchedSpecimen"].is_boolean() && tabDataJson["notchedSpecimen"].get<bool>();
+    tabData->smoothStrength = tabDataJson.contains("smoothTensileStrength") && tabDataJson["smoothTensileStrength"].is_number() ? tabDataJson["smoothTensileStrength"].get<double>() : 0.0;
+
     std::string_view description = "description";
     if (tabDataJson.contains(std::string{ description }))
         tabData->description = tabDataJson["description"];
@@ -493,6 +499,7 @@ TabControl::TabTestDataClass* AppMainFileSystem::CreateTabTestDataFromJSON(json 
     // These checks can be added to every setting later... Is needed for compression option, since that got added later
     if (tabDataJson.contains(std::string{ areaOptionPicked }))
         LR10KAppGlobals::areaOptionPicked = tabData->areaOptionPicked;
+    LR10KAppGlobals::notchedSpecimen = tabData->notched; // Like the cross-section: the next tests follow the loaded one
 
     if (tabDataJson.contains(std::string{ compressionOptionPicked }))
         LR10KAppGlobals::compressionOptionPicked = tabData->compressionOptionPicked;

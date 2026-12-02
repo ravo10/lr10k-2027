@@ -320,6 +320,29 @@ static void test_specimen_for_new_test()
     NEAR(SpecimenForNewTest(false, rectangular(3.0, 0.0, 80.0), global).length, 50.0);
 }
 
+static void test_notched()
+{
+    // The first aluminium notch test: 3.46 x 3.33 mm at the notch, F_m = 4706.653 N
+    TestCalc::Specimen notch;
+    notch.thickness = 3.46; notch.width = 3.33; notch.length = 29.0;
+    const std::vector<TestCalc::Sample> data = { { 0.0, 0.0 }, { 0.05, 1835.6 }, { 0.217, 4706.653 }, { 0.271, 4622.9 } };
+    const TestCalc::NotchResults r = TestCalc::CalculateNotched(notch, data, 0.0);
+    CHECK(r.ok);
+    CHECK(std::fabs(r.maxLoad - 4706.653) < 1e-9);
+    CHECK(std::fabs(r.netSectionStrength - 4706.653 / (3.46 * 3.33)) < 1e-9); // About 408 N/mm^2
+    CHECK(r.strengthRatio == 0.0);
+
+    const TestCalc::NotchResults withSmooth = TestCalc::CalculateNotched(notch, data, 340.0);
+    CHECK(std::fabs(withSmooth.strengthRatio - withSmooth.netSectionStrength / 340.0) < 1e-12);
+    CHECK(withSmooth.strengthRatio > 1.0); // Stronger with the notch (constraint)
+
+    // Compression keeps its sign; no data or no dimensions: not ok
+    const TestCalc::NotchResults compression = TestCalc::CalculateNotched(notch, { { 0.0, 0.0 }, { 0.1, -500.0 }, { 0.2, -300.0 } }, 0.0);
+    CHECK(compression.ok && compression.maxLoad == -500.0);
+    CHECK(!TestCalc::CalculateNotched(notch, {}, 0.0).ok);
+    CHECK(!TestCalc::CalculateNotched(TestCalc::Specimen{}, data, 0.0).ok);
+}
+
 int main()
 {
     test_points_hand_calculated();
@@ -330,6 +353,7 @@ int main()
     test_same_as_the_old_calculator_for_random_tests();
     test_toe_compensation();
     test_toe_compensation_limits();
+    test_notched();
     test_bending();
     test_specimen_for_new_test();
 

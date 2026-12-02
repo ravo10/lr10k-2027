@@ -56,6 +56,8 @@ namespace ExcelReport
         TestCalc::Specimen specimen;
         double storedArea = 0.0;  //!< The area saved with the test (only used if the dimensions give none)
         double zeroOffset = 0.0;  //!< The test's zero point on the extension axis (slack)
+        bool notched = false;     //!< A notched tension specimen (dimensions at the notch): see TestCalc::CalculateNotched
+        double smoothStrength = 0.0; //!< The un-notched tensile strength for the notch strength ratio (0: not given)
 
         // Results calculated in the app (TestCalc)
         double youngsModulus = 0.0;  //!< In units.modulus (the flexural modulus for 3-point bending)
@@ -74,6 +76,9 @@ namespace ExcelReport
 
     //! Stress/strain needs the specimen dimensions.
     inline bool HasDimensions(const Report& r) { return TestCalc::HasDimensions(r.specimen); }
+
+    //! A notched tension test: the net-section strength instead of the E-modulus, yield and elongation.
+    inline bool IsNotched(const Report& r) { return r.notched && r.kind == TestKind::Tension; }
 
     //! The engineering/true stress sheets: tension or plain compression with dimensions. (3-point bending has
     //! no uniform stress/strain: those sheets used to be written for it anyway.)
@@ -276,6 +281,14 @@ namespace ExcelReport
             add("Travel at maximum load", calculated, r.bending.maxTravel, u.length, 3);
             return out;
         }
+        if (IsNotched(r))
+        {
+            const TestCalc::NotchResults notch = TestCalc::CalculateNotched(r.specimen, r.data, r.smoothStrength);
+            add("Net-section strength", notch.ok, notch.netSectionStrength, u.stress, 2);
+            add("Notch strength ratio", notch.ok && notch.strengthRatio > 0.0, notch.strengthRatio, "", 3);
+            add("Maximum load", hasData, maxLoad, u.force, 1);
+            return out;
+        }
         if (HasDimensions(r))
         {
             add("Young's modulus", r.youngsModulus != 0.0, r.youngsModulus, u.modulus, 2);
@@ -321,6 +334,8 @@ namespace ExcelReport
             specimen.lines.push_back(NumberLine("Cross-sectional area (A0)", HasDimensions(r) ? AreaForExport(r) : 0.0, u.length + "^2"));
         if (r.zeroOffset != 0.0)
             specimen.lines.push_back(NumberLine("Zero point offset (slack)", r.zeroOffset, u.length));
+        if (IsNotched(r))
+            specimen.lines.push_back(TextLine("Notched specimen", "Yes: the dimensions and A0 at the notch"));
         sections.push_back(specimen);
 
         Section results{ "Results", {} };
@@ -331,6 +346,21 @@ namespace ExcelReport
             results.lines.push_back(NumberLine("Maximum bending moment", r.bending.bendingMoment, u.force + "*" + u.length));
             results.lines.push_back(NumberLine("Flexural strength", r.bending.flexuralStress, u.stress));
             results.lines.push_back(NumberLine("Flexural modulus", r.youngsModulus, u.modulus));
+        }
+        else if (IsNotched(r))
+        {
+            const TestCalc::NotchResults notch = TestCalc::CalculateNotched(r.specimen, r.data, r.smoothStrength);
+            results.lines.push_back(NumberLine("Maximum load (Fm)", notch.maxLoad, u.force, 1));
+            if (notch.ok)
+                results.lines.push_back(NumberLine("Net-section strength (Fm / A0 at the notch)", notch.netSectionStrength, u.stress, 2));
+            else
+                results.lines.push_back(TextLine("Net-section strength", "-", u.stress));
+            if (r.smoothStrength > 0.0)
+            {
+                results.lines.push_back(NumberLine("Tensile strength, un-notched", r.smoothStrength, u.stress, 2));
+                results.lines.push_back(NumberLine("Notch strength ratio", notch.strengthRatio, "", 3));
+            }
+            results.lines.push_back(TextLine("E-modulus, yield, elongation", "Not material values for a notched specimen (the strain gathers in the notch)"));
         }
         else if (HasDimensions(r))
         {

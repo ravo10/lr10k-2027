@@ -663,6 +663,8 @@ namespace LR10KAppGlobals {
     inline float calc_diameter = defaultValuesGUI::calc_diameter;   //!< mm
     //! \note Use global values on new tests
     inline bool useGlobalValuesOnNewTests = false;
+    //! \note Notched specimens: the last choice, used for new tests (saved in the settings)
+    inline bool notchedSpecimen = false;
 
     //! \note Calculator: For Nominal Stress
     double CalcSigma_e(double f, double a_0);
@@ -758,6 +760,12 @@ namespace TabControl {
         float LR10OffsetZeroPointExtensionAxis; //!< Holds the offset from zero point relative to the extension axis. (remove som slack)
         bool toeCompensationFollows = false;    //!< Toe compensation again when the E-modulus limits move (not saved in the file)
 
+        bool notched = false;                   //!< A notched specimen (dimensions at the notch): see TestCalc::CalculateNotched. Saved.
+        double smoothStrength = 0.0;            //!< The un-notched tensile strength of the material (stress unit), for the notch strength ratio; 0 = not given. Saved.
+        TestCalc::NotchResults notchResults;    //!< Calculated with the other results (not saved)
+        //! Notched applies to tension tests only.
+        bool IsNotched() const { return notched && tension; }
+
         std::vector<std::tuple<ImPlotPoint, int>> plot_dataPoints;    //!< This holds every custom data point classes added by the user (ID and Data) [ImPlotPoint], prop. index [int]. (will always be snapped onto the graph after the new update)
         float settings_speedAndPlot[3];             //!< Settings for the test. mm/min, mm/min & percentage (These are changing values)
         float oldLoadErrorValue;                    //!< Is used to get the difference value for the load error after a test is finished; to know how much to increase/decrease the load. Is set on Star Test[1], Load File[2] and update load error[3].
@@ -851,6 +859,7 @@ namespace TabControl {
 
             areaOptionPicked = 0;
             compressionOptionPicked = 0;
+            notched = LR10KAppGlobals::notchedSpecimen; // Like the last test (a series of notched specimens)
 
             NeedsRecalculation.recalculate = false;
             NeedsRecalculation.markAsUnsaved = false;
@@ -1115,6 +1124,11 @@ struct AppCalculator
         @param tabData -
     **/
     void AddEmoduleBounds(TabControl::TabTestDataClass* tabData);
+    /**
+        @brief  The results of a notched specimen (net-section strength, notch strength ratio) in Calculator >
+                Stress Calculation, instead of the E-modulus, yield and strain tabs.
+    **/
+    void DrawNotchedResults(TabControl::TabTestDataClass* tabData);
     /**
         @brief  Places the E-modulus limits, the yield strength (Rp0.2) and the proportional limit (Rp0.01) on the
                 drawn curve (AutoPoints.h).

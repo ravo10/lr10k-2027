@@ -496,6 +496,8 @@ namespace
         apply(tabData->length, dist);
         apply(tabData->diameter, dist);
         apply(tabData->LR10OffsetZeroPointExtensionAxis, dist); // Zero point is a length too
+        if (dist > 0.0)
+            apply(tabData->smoothStrength, force / (dist * dist)); // A stress: force / length^2
         // The area is calculated again from the dimensions
 
         for (ImVector<ImVec2>* curve : { &tabData->LR10KTensileData.Data, &tabData->LR10KTensileData.SmoothedData })

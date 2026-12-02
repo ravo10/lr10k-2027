@@ -229,6 +229,7 @@ json AppMainFileSystem::ProduceJSONSettingsFromGUISettings(bool defaultSettings)
         settings["width"]       = LR10KAppGlobals::calc_width;
         settings["length"]      = LR10KAppGlobals::calc_length;
         settings["useGlobalValuesOnNewTests"]      = LR10KAppGlobals::useGlobalValuesOnNewTests;
+        settings["notchedSpecimen"]                = LR10KAppGlobals::notchedSpecimen;
 
         settings["areaOptionPicked"]        = LR10KAppGlobals::areaOptionPicked;
         settings["compressionOptionPicked"] = LR10KAppGlobals::compressionOptionPicked;
@@ -568,6 +569,8 @@ void AppMainFileSystem::InsertJSONSettingsToGUISettings(json settings)
         LR10KAppGlobals::calc_length                = settings["length"];
         LR10KAppGlobals::calc_diameter              = settings["diameter"];
         LR10KAppGlobals::useGlobalValuesOnNewTests  = settings["useGlobalValuesOnNewTests"];
+        // Newer setting: not in the list of required keys, so older settings files still load
+        LR10KAppGlobals::notchedSpecimen = settings.contains("notchedSpecimen") && settings["notchedSpecimen"].is_boolean() && settings["notchedSpecimen"].get<bool>();
 
         LR10KAppGlobals::areaOptionPicked           = settings["areaOptionPicked"];
         LR10KAppGlobals::compressionOptionPicked    = settings["compressionOptionPicked"];

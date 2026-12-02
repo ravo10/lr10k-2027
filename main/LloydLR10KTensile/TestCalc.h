@@ -13,6 +13,7 @@
 
 #include "MaterialCalc.h"
 
+#include <cmath>
 #include <vector>
 
 namespace TestCalc
@@ -191,6 +192,42 @@ namespace TestCalc
         const double atZeroLoad = -r.fit.intercept / r.fit.slope;
         const double first = lower < upper ? lower : upper;
         r.zeroOffset = atZeroLoad < 0.0 ? 0.0 : (atZeroLoad > first ? first : atZeroLoad);
+        r.ok = true;
+        return r;
+    }
+
+    //! Results of a notched tension test.
+    struct NotchResults
+    {
+        bool ok = false;                //!< False without data or specimen dimensions
+        double maxLoad = 0.0;           //!< F_m, the largest load of the test
+        double netSectionStrength = 0.0; //!< F_m / A at the notch (N/mm^2 or psi)
+        double strengthRatio = 0.0;     //!< Net-section strength / the un-notched tensile strength (0: not given)
+    };
+
+    /**
+        @brief  A notched specimen: the net-section strength and the notch strength ratio (ASTM E602, E338).
+        @details The strain is far from even along a notched specimen: it gathers in the notch, while the wider
+                 parts stretch little. So the E-modulus, the offset yield (Rp0.2) and the elongation are not
+                 material values; the maximum load over the area at the notch is the result.
+                 A ratio above 1: the notch made it stronger (constraint, typical for ductile metals); below 1:
+                 notch-sensitive.
+        @param  specimen       - The dimensions measured at the notch (the smallest cross-section).
+        @param  smoothStrength - The tensile strength of an un-notched specimen of the same material, or 0.
+    **/
+    inline NotchResults CalculateNotched(const Specimen& specimen, const std::vector<Sample>& data, double smoothStrength)
+    {
+        NotchResults r;
+        if (data.empty())
+            return r;
+        for (const Sample& s : data)
+            if (std::fabs(s.load) > std::fabs(r.maxLoad))
+                r.maxLoad = s.load;
+        const double area = MaterialCalc::CrossSectionArea(specimen.crossSection, specimen.thickness, specimen.width, specimen.diameter);
+        if (!(area > 0.0))
+            return r;
+        r.netSectionStrength = r.maxLoad / area;
+        r.strengthRatio = smoothStrength > 0.0 ? r.netSectionStrength / smoothStrength : 0.0;
         r.ok = true;
         return r;
     }

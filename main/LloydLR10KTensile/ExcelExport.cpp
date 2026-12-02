@@ -54,6 +54,8 @@ ExcelReport::Report AppMainExcel::MakeExcelReport(const TabControl::TabTestDataC
     report.specimen.diameter = tabData.diameter;
     report.storedArea = tabData.area;
     report.zeroOffset = tabData.LR10OffsetZeroPointExtensionAxis; // The test's own (was the global value of the active tab)
+    report.notched = tabData.IsNotched();
+    report.smoothStrength = tabData.smoothStrength;
 
     report.youngsModulus = tabData.calcYoungsModulus;
     const double* nominal[TestCalc::TensileResults::kPoints] = { tabData.calcPoint_NominalStressStrain_PropLimit, tabData.calcPoint_NominalStressStrain_yield,

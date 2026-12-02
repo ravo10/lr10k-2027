@@ -338,7 +338,11 @@ void AppCalculator::CalculateStressPoints(TabControl::TabTestDataClass* tabData,
         true_arrays[i][1] = results.truePoint[i].stress;
     }
 
-    if (results.modulusCalculated)
+    tabData->notchResults = tabData->IsNotched() ? TestCalc::CalculateNotched(specimen, SamplesOf(tabData), tabData->smoothStrength) : TestCalc::NotchResults{};
+
+    if (results.modulusCalculated && tabData->IsNotched() && !TestData::HasId(tabData->plot_dataPoints, 5))
+        tabData->calcYoungsModulus = 0.0f; // Notched, no limits placed: no E-modulus (not a material value)
+    else if (results.modulusCalculated)
     {
         double e_module = 0.0;
         if (results.modulusFit.valid)
@@ -415,6 +419,62 @@ void AppCalculator::SetGlobalMaterialProperties(TabControl::TabTestDataClass* /*
     DockingApps::mainFileSystem.SaveApplicationSettings();
 }
 
+void AppCalculator::DrawNotchedResults(TabControl::TabTestDataClass* tabData)
+{
+    if (tabData == nullptr)
+        return;
+    const ImVec4 accent = ThemeApply::Col(CurrentThemePalette().accent);
+    const ImColor box = IM_COL32(52, 52, 52, 250);
+    const char* stressUnit = LR10KAppGlobals::GetUnitOption<const char*>(7);
+    const TestCalc::NotchResults& notch = tabData->notchResults;
+
+    ImGui::SeparatorText("Notched specimen");
+    ImGui::PushFont(Extra::fonts.jetbrainsFont);
+    ImGui::TextWrapped("The strain gathers in the notch, while the wider parts stretch little, so the E-modulus, "
+                       "the yield point (Rp0.2) and the elongation are not material values and are not shown. "
+                       "The result is the net-section strength: the maximum load over the area at the notch "
+                       "(enter the dimensions at the notch).");
+    ImGui::Spacing();
+
+    if (!notch.ok)
+    {
+        ImGui::TextDisabled("Needs test data and the dimensions at the notch.");
+    }
+    else
+    {
+        std::string text = "Maximum load, Fm: %.1f ";
+        text.append(LR10KAppGlobals::GetUnitOption<const char*>(1));
+        Extra::tools.TextWithBackground(accent, box, text.c_str(), notch.maxLoad);
+        text = "Net-section strength, Fm / A: %.2f ";
+        text.append(stressUnit);
+        Extra::tools.TextWithBackground(accent, box, text.c_str(), notch.netSectionStrength);
+    }
+
+    ImGui::Spacing();
+    ImGui::SeparatorText("Notch strength ratio (optional)");
+    ImGui::TextWrapped("Enter the tensile strength of an un-notched specimen of the same material:");
+    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 8.0f);
+    if (ImGui::InputDouble("##Un-notched strength", &tabData->smoothStrength, 1.0, 10.0, "%.1f", ImGuiInputTextFlags_CharsScientific))
+    {
+        if (tabData->smoothStrength < 0.0)
+            tabData->smoothStrength = 0.0;
+        tabData->NeedsRecalculation.markAsUnsaved = true;
+        tabData->NeedsRecalculation.recalculate = true;
+    }
+    ImGui::SameLine();
+    ImGui::Text("%s", stressUnit);
+    ImGui::SetItemTooltip("Saved with this test. 0: no ratio.");
+
+    if (notch.ok && notch.strengthRatio > 0.0)
+    {
+        Extra::tools.TextWithBackground(accent, box, "Notch strength ratio: %.3f", notch.strengthRatio);
+        ImGui::TextWrapped(notch.strengthRatio >= 1.0
+            ? "Above 1: the notch made it stronger (the material around the notch holds it back), as usual for ductile metals."
+            : "Below 1: notch-sensitive; the notch weakens it more than its smaller area explains.");
+    }
+    ImGui::PopFont();
+}
+
 void AppCalculator::AddEmoduleBounds(TabControl::TabTestDataClass* tabData)
 {
     // Only if they do not exist yet. Placed at the ends of the straight elastic part (AutoPoints.h); if it cannot
@@ -440,6 +500,14 @@ bool AppCalculator::AutoPlacePoints(TabControl::TabTestDataClass* tabData, bool 
 {
     if (tabData == nullptr)
         return false;
+
+    // A notched specimen: the strain gathers in the notch, so the E-modulus and an offset yield are not material
+    // values. Not placed when a test ends; the buttons still place them if asked for.
+    if (tabData->IsNotched() && !replace)
+    {
+        DockingApps::console.AddLog("Notched specimen: the E-modulus limits and the yield point are not placed. See Calculator > Stress Calculation for the net-section strength.");
+        return false;
+    }
 
     // The drawn curve (the points sit on it): the smoothed data when it exists
     const bool useSmoothed = tabData->LR10KTensileData.SmoothedData.Size > 0 && tabData->LR10KTensileData.SmoothedData.Size == tabData->LR10KTensileData.Data.Size;
@@ -829,6 +897,21 @@ void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalcul
                 DockingApps::mainFileSystem.SaveApplicationSettings();
             }
 
+            // Notched specimen (tension only): the dimensions are then the ones at the notch
+            ImGui::BeginDisabled(!tabData->tension);
+            if (ImGui::Checkbox("Notched specimen", &tabData->notched))
+            {
+                LR10KAppGlobals::notchedSpecimen = tabData->notched; // New tests follow
+                DockingApps::mainFileSystem.SaveApplicationSettings();
+                tabData->NeedsRecalculation.markAsUnsaved = true;
+                tabData->NeedsRecalculation.recalculate = true;
+            }
+            ImGui::EndDisabled();
+            ImGui::SetItemTooltip("For a specimen with a notch: enter the thickness and width (or diameter) at the notch.\n"
+                                  "The result is the net-section strength (maximum load / area at the notch). The E-modulus,\n"
+                                  "the yield point and the elongation are not shown: the strain gathers in the notch, so they\n"
+                                  "are not material values. Tension tests only. New tests follow the last choice.");
+
             if (!std::isnan(tabData->area) && tabData->area > -1)
             {
                 std::string str = "(local area calculated: %.2f ";
@@ -950,7 +1033,9 @@ void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalcul
             static std::string str2 = "";
             static std::string str3 = "";
 
-            if (ImGui::BeginTabBar("StressCalulationTabs", tab_bar_flags))
+            if (tabData->IsNotched())
+                DockingApps::calculator.DrawNotchedResults(tabData);
+            else if (ImGui::BeginTabBar("StressCalulationTabs", tab_bar_flags))
             {
                 // ---------------------------- Tension
                 if (condition1 && ImGui::BeginTabItem("Proportional Limit"))
