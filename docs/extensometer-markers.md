@@ -48,10 +48,10 @@ Without a laser cutter, a Ø5 mm hole punch through the green paper, or round gr
 
 > **Tip: markers 50 mm apart on the printed specimen.** The printed specimen's parallel length is 60 mm, so with the 60 mm guide the marker centres sit right where the shoulders start (see [Test specimens](#test-specimens-3d-printing)). Markers 50 mm apart sit about 5 mm inside each end, where the stress is even, and the specimen is more likely to break between them. No new specimen or mould is needed:
 >
-> 1. Mark the middle of the specimen (75 mm from either end) lightly with a pencil on the centre line.
-> 2. Put one marker centre 25 mm on each side of that mark, on the centre line.
-> 3. Measure the real distance between the centres with a caliper: (outer edge to outer edge + inner edge to inner edge) ÷ 2.
-> 4. Type that distance as **L0** in the extensometer window.
+> - **With a guide:** print [`tensile-tester-extensiometer-placement-guide-top-50mm.STL`](extensometer/tensile-tester-extensiometer-placement-guide-top-50mm.STL) instead of the top part in the zip. It is the same top plate with the two openings moved to 50 mm apart (25 mm each side of the middle); the bottom part is unchanged. Place the markers as above and type **L0 = 50 mm** (or the distance you measured).
+> - **By hand:** mark the middle of the specimen (75 mm from either end) lightly with a pencil on the centre line, and put one marker centre 25 mm on each side of it.
+>
+> Either way, measure the real distance between the centres with a caliper, (outer edge to outer edge + inner edge to inner edge) ÷ 2, and type it as **L0** in the extensometer window.
 >
 > The markers are now about 17 % fewer pixels apart, which makes the strain a little coarser. Move the camera a little closer, or zoom in, so the markers are again far apart in the image.
 
