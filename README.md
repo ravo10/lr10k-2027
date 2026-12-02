@@ -156,6 +156,13 @@ The program is C++20 with [Dear ImGui](https://github.com/ocornut/imgui) (dockin
 
 ## Releases and changelog
 
+**Unreleased**
+- Break detection: worn grips that slip no longer end the test. A drop must last the confirm time (default 1 s); if the load rises again it is reported as a slip and the test goes on. The Automatic and Manual modes were swapped and are now fixed, the settings are saved, and the highest load is reset for each test. Tooltips say which way is more or less sensitive.
+- Smoothing now smooths the extension too, so the optical extensometer curve is less jagged (the raw data is kept).
+- Faster: no copy of the test data every frame, autosave builds its file off the GUI thread, the camera image is uploaded outside the frame lock, and closed tabs free their data.
+- A drawing of the ISO 6892-1 specimen (a0, b0, d0, L0, Lc, S0) next to the dimension inputs.
+- Fixed (sent earlier): the 50 N blocker stopping the motor on and off when the crosshead was pushed by hand.
+
 **v2.0.0** (November 2026)
 - Automatic E-modulus limits, yield strength (Rp0.2) and proportional limit (Rp0.01).
 - Optical extensometer: sub-pixel marker centres, steadier tracking, camera resolution up to 4K, video recording, test paused when the markers are lost.

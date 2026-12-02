@@ -73,8 +73,9 @@ int FindClosestRawDataIndex(const ImVector<ImVec2>& rawData, double target_x)
 
 ImVector<ImVec2> SmoothTensileData(const ImVector<ImVec2>& raw_data, int window_size)
 {
-    // Moving average of the load (TestData.h; an even window no longer makes every load too high)
-    return TestData::MovingAverageY(raw_data, window_size);
+    // Moving average of the load and the extension (TestData.h): the extension too, so the optical extensometer's
+    // curve is smoothed as well (only the load was). The raw data stays as measured.
+    return TestData::MovingAverageXY(raw_data, window_size);
 }
 
 void SnapCrucialPointsToSmoothedCurve(std::vector<std::tuple<ImPlotPoint, int>>& plot_dataPoints, ImVector<ImVec2>& smoothed_data)
@@ -413,6 +414,118 @@ void CreateInputFloatElement(TabControl::TabTestDataClass* tabData, const char* 
     ImGui::SameLine(); ImGui::Text(LR10KAppGlobals::GetUnitOption<const char*>(0));
 }
 
+// -----------------------------------------------
+// Drawing of a tensile specimen (ISO 6892-1) with the dimensions the calculator asks for
+// -----------------------------------------------
+namespace
+{
+    //! A dimension line from a to b with an arrow head at both ends.
+    void DimensionArrow(ImDrawList* dl, ImVec2 a, ImVec2 b, ImU32 col)
+    {
+        dl->AddLine(a, b, col, 1.5f);
+        const float len = std::sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y));
+        if (len < 1.0f)
+            return;
+        const ImVec2 d((b.x - a.x) / len, (b.y - a.y) / len); // Along the line
+        const ImVec2 n(-d.y, d.x);                            // Across it
+        const float head = 7.0f, half = 3.5f;
+        dl->AddTriangleFilled(a, ImVec2(a.x + d.x * head + n.x * half, a.y + d.y * head + n.y * half), ImVec2(a.x + d.x * head - n.x * half, a.y + d.y * head - n.y * half), col);
+        dl->AddTriangleFilled(b, ImVec2(b.x - d.x * head + n.x * half, b.y - d.y * head + n.y * half), ImVec2(b.x - d.x * head - n.x * half, b.y - d.y * head - n.y * half), col);
+    }
+
+    /**
+        @brief  Draws a flat (areaOption 0) or round (1) tensile specimen as in ISO 6892-1, with the symbols used in
+                the calculator: a0 thickness, b0 width, d0 diameter, L0 gauge length, Lc parallel length, S0 area.
+    **/
+    void DrawSpecimenDiagram(int areaOption)
+    {
+        const bool round = areaOption == 1;
+        const float width = std::fmin(std::fmax(ImGui::GetContentRegionAvail().x, 320.0f), 520.0f);
+        const float s = width * 0.74f / 100.0f;           // Pixels per drawing unit (the specimen is 100 units long)
+        const float height = 40.0f * s + ImGui::GetTextLineHeight();
+        const ImVec2 o = ImGui::GetCursorScreenPos();
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+
+        const ImU32 colLine = ImGui::GetColorU32(ImGuiCol_Text);
+        const ImU32 colFill = ImGui::GetColorU32(ImGuiCol_Text, 0.12f);
+        const ImU32 colDim = IM_COL32(240, 140, 30, 255);  // Orange: the dimensions entered below
+        const ImU32 colLc = ImGui::GetColorU32(ImGuiCol_TextDisabled);
+
+        // Drawing units -> screen. The specimen's centre line is at y = 0, x from 0 to 100.
+        const float cy = o.y + 22.0f * s;
+        auto P = [&](float x, float y) { return ImVec2(o.x + x * s, cy + y * s); };
+
+        // Half the width along the specimen: grips 12, parallel length 7, rounded shoulders in between
+        const float grip = 12.0f, par = 7.0f;
+        auto halfWidth = [&](float x) {
+            const float t = x < 50.0f ? (x - 20.0f) / 10.0f : (80.0f - x) / 10.0f; // 0 at the grip, 1 at the parallel length
+            if (t <= 0.0f) return grip;
+            if (t >= 1.0f) return par;
+            return par + (grip - par) * (0.5f + 0.5f * std::cos(3.14159265f * t));
+        };
+
+        // The outline (top view)
+        const int n = 100;
+        ImVector<ImVec2> outline;
+        for (int i = 0; i <= n; ++i) { const float x = 100.0f * i / n; outline.push_back(P(x, -halfWidth(x))); }
+        for (int i = n; i >= 0; --i) { const float x = 100.0f * i / n; outline.push_back(P(x, halfWidth(x))); }
+        dl->AddConcavePolyFilled(outline.Data, outline.Size, colFill);
+        dl->AddPolyline(outline.Data, outline.Size, colLine, ImDrawFlags_Closed, 1.5f);
+        if (round)
+            dl->AddLine(P(0, 0), P(100, 0), colLc, 1.0f); // Centre line of the round bar
+
+        // Gauge marks and L0 (below)
+        const float g1 = 35.0f, g2 = 65.0f;
+        dl->AddLine(P(g1, -par - 1.5f), P(g1, par + 9.0f), colDim, 1.5f);
+        dl->AddLine(P(g2, -par - 1.5f), P(g2, par + 9.0f), colDim, 1.5f);
+        DimensionArrow(dl, P(g1, par + 7.0f), P(g2, par + 7.0f), colDim);
+        dl->AddText(ImVec2(P(50, 0).x - ImGui::CalcTextSize("L0").x * 0.5f, P(0, par + 8.0f).y), colDim, "L0");
+
+        // Lc, the parallel length (above, grey: for information)
+        dl->AddLine(P(30, -par), P(30, -grip - 6.0f), colLc, 1.0f);
+        dl->AddLine(P(70, -par), P(70, -grip - 6.0f), colLc, 1.0f);
+        DimensionArrow(dl, P(30, -grip - 4.0f), P(70, -grip - 4.0f), colLc);
+        dl->AddText(ImVec2(P(50, 0).x - ImGui::CalcTextSize("Lc").x * 0.5f, P(0, -grip - 4.0f).y - ImGui::GetTextLineHeight()), colLc, "Lc");
+
+        // b0 / d0 across the parallel length
+        const char* across = round ? "d0" : "b0";
+        DimensionArrow(dl, P(50, -par), P(50, par), colDim);
+        dl->AddText(ImVec2(P(51.5f, 0).x, P(0, 0).y - ImGui::GetTextLineHeight() * 0.5f), colDim, across);
+
+        // The cross-section (S0) to the right, at the same scale
+        const float sx = 116.0f;
+        if (round)
+        {
+            dl->AddCircleFilled(P(sx, 0), par * s, colFill);
+            dl->AddCircle(P(sx, 0), par * s, colLine, 0, 1.5f);
+            DimensionArrow(dl, P(sx - par, 0), P(sx + par, 0), colDim);
+            dl->AddText(ImVec2(P(sx, 0).x - ImGui::CalcTextSize("d0").x * 0.5f, P(0, -1.0f).y - ImGui::GetTextLineHeight()), colDim, "d0");
+        }
+        else
+        {
+            const float a = 2.0f; // Half the thickness
+            dl->AddRectFilled(P(sx - a, -par), P(sx + a, par), colFill);
+            dl->AddRect(P(sx - a, -par), P(sx + a, par), colLine, 0.0f, 0, 1.5f);
+            DimensionArrow(dl, P(sx + a + 3.0f, -par), P(sx + a + 3.0f, par), colDim);
+            dl->AddText(ImVec2(P(sx + a + 4.5f, 0).x, P(0, 0).y - ImGui::GetTextLineHeight() * 0.5f), colDim, "b0");
+            dl->AddLine(P(sx - a, par), P(sx - a, par + 6.0f), colDim, 1.0f);
+            dl->AddLine(P(sx + a, par), P(sx + a, par + 6.0f), colDim, 1.0f);
+            DimensionArrow(dl, P(sx - a - 6.0f, par + 5.0f), P(sx - a, par + 5.0f), colDim); // Arrows from outside: the thickness is small
+            DimensionArrow(dl, P(sx + a, par + 5.0f), P(sx + a + 6.0f, par + 5.0f), colDim);
+            dl->AddText(ImVec2(P(sx, 0).x - ImGui::CalcTextSize("a0").x * 0.5f, P(0, par + 7.5f).y), colDim, "a0");
+        }
+        dl->AddText(ImVec2(P(sx, 0).x - ImGui::CalcTextSize("S0").x * 0.5f, P(0, -grip - 4.0f).y - ImGui::GetTextLineHeight()), colLine, "S0");
+
+        ImGui::Dummy(ImVec2(width, height));
+        if (round)
+            ImGui::TextWrapped("d0: diameter of the parallel length. L0: gauge length, between the gauge marks "
+                               "(where the extension is measured). Lc: parallel length. Area S0 = pi * d0^2 / 4.");
+        else
+            ImGui::TextWrapped("a0: thickness and b0: width of the parallel length. L0: gauge length, between the gauge "
+                               "marks (where the extension is measured). Lc: parallel length. Area S0 = a0 * b0.");
+    }
+}
+
 void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalculator, ImGuiWindowFlags extern_windowFlags)
 {
     if (tabData == nullptr) return;
@@ -564,6 +677,10 @@ void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalcul
                 ImGui::Text(str.c_str(), tabData->area);
             }
 
+            // What the dimensions are on the specimen (ISO 6892-1)
+            if (ImGui::CollapsingHeader("Specimen dimensions (ISO 6892-1)", ImGuiTreeNodeFlags_DefaultOpen))
+                DrawSpecimenDiagram(LR10KAppGlobals::areaOptionPicked);
+
             // Local values (start values)
             ImGui::Spacing();
 
@@ -576,19 +693,19 @@ void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalcul
 
             if (tabData->areaOptionPicked == 0)
             {
-                ImGui::Text("Gauge Thickness (σ_n, σ_t):");
+                ImGui::Text("Gauge Thickness a0 (σ_n, σ_t):");
                 CreateInputDoubleElement(tabData, "##Gauge thickness", &tabData->thickness, 0.01, 300);
 
-                ImGui::Text("Gauge Width (σ_n, σ_t):");
+                ImGui::Text("Gauge Width b0 (σ_n, σ_t):");
                 CreateInputDoubleElement(tabData, "##Gauge width", &tabData->width, 0.01, 500);
             }
             else if (tabData->areaOptionPicked == 1)
             {
-                ImGui::Text("Gauge Diameter (D0) (σ_n, σ_t):");
+                ImGui::Text("Gauge Diameter d0 (σ_n, σ_t):");
                 CreateInputDoubleElement(tabData, "##Diameter", &tabData->diameter, 0.01, 800);
             }
 
-            ImGui::Text("Gauge Length (L0) (ε_n, σ_t, ε_t):");
+            ImGui::Text("Gauge Length L0 (ε_n, σ_t, ε_t):");
             CreateInputDoubleElement(tabData, "##Gauge length", &tabData->length, 0.01, 1000);
             ImGui::EndDisabled();
 
@@ -600,19 +717,19 @@ void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalcul
 
             if (LR10KAppGlobals::areaOptionPicked == 0)
             {
-                ImGui::Text("Global Gauge Thickness (σ_n, σ_t):");
+                ImGui::Text("Global Gauge Thickness a0 (σ_n, σ_t):");
                 CreateInputFloatElement(tabData, "##Global thickness", &LR10KAppGlobals::calc_thickness, 0.01f, 300.0f);
 
-                ImGui::Text("Global Gauge Width (σ_n, σ_t):");
+                ImGui::Text("Global Gauge Width b0 (σ_n, σ_t):");
                 CreateInputFloatElement(tabData, "##Global width", &LR10KAppGlobals::calc_width, 0.01f, 800.0f);
             }
             else if (LR10KAppGlobals::areaOptionPicked == 1)
             {
-                ImGui::Text("Global Gauge Diameter (σ_n, σ_t):");
+                ImGui::Text("Global Gauge Diameter d0 (σ_n, σ_t):");
                 CreateInputFloatElement(tabData, "##Global Diameter", &LR10KAppGlobals::calc_diameter, 0.01f, 500.0f);
             }
 
-            ImGui::Text("Global Gauge Length (L0) (ε_n, σ_t, ε_t):");
+            ImGui::Text("Global Gauge Length L0 (ε_n, σ_t, ε_t):");
             CreateInputFloatElement(tabData, "##Global Gauge length", &LR10KAppGlobals::calc_length, 0.01f, 1000.0f);
             ImGui::PopFont();
 

@@ -572,6 +572,7 @@ bool LR10KControlSystem::StartTest(TabControl::TabTestDataClass* tabData)
             DockingApps::console.AddLog("Specimen for this test: gauge length %.3f, area %.3f (%s).", tabData->length, tabData->area,
                 LR10KAppGlobals::GetUnitOption<const char*>(0));
 
+            tabData->breakDetector.Reset(); // A new test: the highest load of an earlier test is forgotten
             tabData->test_running_test = true;
             tabData->test_unfinished_test_started = true;
 

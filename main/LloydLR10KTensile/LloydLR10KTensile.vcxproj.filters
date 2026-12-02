@@ -187,6 +187,7 @@
     <ClInclude Include="LR10KMeasurement.h" />
     <ClInclude Include="LR10KStatus.h" />
     <ClInclude Include="LoadSafety.h" />
+    <ClInclude Include="BreakDetection.h" />
     <ClInclude Include="ExtensometerFilter.h" />
     <ClInclude Include="MarkerColourPick.h" />
     <ClInclude Include="ExtensometerTracking.h" />

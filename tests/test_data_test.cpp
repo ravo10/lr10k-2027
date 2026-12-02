@@ -161,11 +161,38 @@ static void test_point_list()
     CHECK(DefaultEModulusBounds(51, lower, upper) && lower == 10 && upper == 50);
 }
 
+static void test_smoothing_xy()
+{
+    // Noisy extension (optical extensometer, ~1 px jitter) on a straight line: smoothed x is much less noisy,
+    // still increasing, and y is the same as MovingAverageY
+    std::mt19937 rng(7);
+    std::uniform_real_distribution<float> jitter(-0.004f, 0.004f);
+    Curve c;
+    for (int i = 0; i < 400; ++i)
+        c.push_back({ 0.01f * i + jitter(rng), 2.0f * i });
+    const Curve s = MovingAverageXY(c, 9);
+    const Curve y = MovingAverageY(c, 9);
+    double rawErr = 0.0, smoothErr = 0.0;
+    for (int i = 4; i < 396; ++i)
+    {
+        rawErr += std::fabs(c[i].x - 0.01 * i);
+        smoothErr += std::fabs(s[i].x - 0.01 * i);
+        CHECK(std::fabs(s[i].y - y[i].y) < 1e-3);
+    }
+    CHECK(smoothErr < rawErr / 2.0);
+    for (int i = 1; i < 400; ++i)
+        CHECK(s[i].x >= s[i - 1].x - 0.0031f); // The average follows the line (raw jitter is +-0.004)
+    CHECK(s[0].x == c[0].x && s[399].x == c[399].x); // Edges unchanged
+    CHECK(MovingAverageXY(Curve{}, 5).empty());
+    CHECK(MovingAverageXY(c, 1).size() == c.size());
+}
+
 int main()
 {
     test_smoothing_keeps_a_constant_load();
     test_smoothing_odd_window_is_unchanged();
     test_smoothing_edges_and_short_curves();
+    test_smoothing_xy();
     test_closest_and_snap();
     test_max_load();
     test_accepts_new_point();

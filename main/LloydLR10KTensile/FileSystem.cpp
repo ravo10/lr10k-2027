@@ -198,6 +198,11 @@ json AppMainFileSystem::ProduceJSONSettingsFromGUISettings(bool defaultSettings)
 		settings["gui_roundedCorners"]      = mainGUIGlobals::roundedCorners;          // Optional when loading (added in 2.0.0)
 		settings["gui_textScale"]           = mainGUIGlobals::textScale;               // Optional when loading (added in 2.0.0)
 		settings["gui_layoutVersion"]       = AppLayout::kVersion;                     // Optional when loading (added in 2.0.0)
+        // Break detection (optional when loading, added after 2.0.0; these were not saved before)
+        settings["breakThreshold"]          = LR10KAppGlobals::breakThreshold;
+        settings["breakMode"]               = LR10KAppGlobals::enable_breakThreshold;
+        settings["breakDropFraction"]       = LR10KAppGlobals::breakDropFraction;
+        settings["breakConfirmMs"]          = LR10KAppGlobals::breakConfirmMs;
 		settings["ext_hsv"] = { g_Extensiometer.settings.h_min, g_Extensiometer.settings.h_max,
 		                        g_Extensiometer.settings.s_min, g_Extensiometer.settings.s_max,
 		                        g_Extensiometer.settings.v_min, g_Extensiometer.settings.v_max };
@@ -499,6 +504,16 @@ void AppMainFileSystem::InsertJSONSettingsToGUISettings(json settings)
 		// The camera resolution (optional: older settings files do not have it, then 800 x 600 as before)
 		if (settings.contains("ext_resolution") && settings["ext_resolution"].is_number_integer())
 			g_Extensiometer.resolution_index = CameraResolution::ClampIndex(settings["ext_resolution"].get<int>());
+        // Break detection (optional: older files do not have them; "breakMode" is a new name, because the
+        // old "enable_breakThreshold" meant the opposite of the buttons)
+        if (settings.contains("breakThreshold") && settings["breakThreshold"].is_number())
+            LR10KAppGlobals::breakThreshold = std::clamp(settings["breakThreshold"].get<float>(), 0.01f, 0.95f);
+        if (settings.contains("breakMode") && settings["breakMode"].is_number_integer())
+            LR10KAppGlobals::enable_breakThreshold = settings["breakMode"].get<int>() == 0 ? 0 : 1;
+        if (settings.contains("breakDropFraction") && settings["breakDropFraction"].is_number())
+            LR10KAppGlobals::breakDropFraction = std::clamp(settings["breakDropFraction"].get<float>(), 0.05f, 0.95f);
+        if (settings.contains("breakConfirmMs") && settings["breakConfirmMs"].is_number())
+            LR10KAppGlobals::breakConfirmMs = std::clamp(settings["breakConfirmMs"].get<float>(), 100.0f, 5000.0f);
 
 		if (settings.contains("ext_hsv") && settings["ext_hsv"].is_array() && settings["ext_hsv"].size() == 6)
 		{

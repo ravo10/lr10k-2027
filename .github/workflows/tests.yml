@@ -92,6 +92,11 @@ jobs:
           g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
             -I main/LloydLR10KTensile tests/load_safety_test.cpp -o load_safety_test
           ./load_safety_test
+      - name: Break detection (slipping grips, confirm time)
+        run: |
+          g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+            -I main/LloydLR10KTensile tests/break_detection_test.cpp -o break_detection_test
+          ./break_detection_test
       - name: Optical extensometer smoothing
         run: |
           g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \

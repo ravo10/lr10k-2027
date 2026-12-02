@@ -341,6 +341,13 @@ void AppMainTabSystem::CreateTabMenuSystem(TabControl::TabTestDataClass* tabData
             {
                 ImGui::SetTabItemClosed(name);
                 TabControl::activeTestTabsId.erase(TabControl::activeTestTabsId.Data + i);
+
+                // Free the closed tab's test data. The tab object stays (tab ids are indexes into allTabTestData),
+                // and it used to keep all of its points until the program closed: memory grew with every test.
+                loopedTabData->LR10KTensileData.Data.clear();         // ImVector::clear() frees the memory
+                loopedTabData->LR10KTensileData.SmoothedData.clear();
+                loopedTabData->LR10KTensileData.TimeData.clear();
+                loopedTabData->plot_dataPoints = {};
                 PlaySoundEffect("buttonClick0");
                 i--; // Decrement iterator so we don't skip the next tab
             }

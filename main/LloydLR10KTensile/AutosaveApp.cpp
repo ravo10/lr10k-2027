@@ -76,21 +76,25 @@ namespace
     //! Hand a copy of the tab to the writer thread, in the .lr10k format (the same as Save As).
     void WriteTab(TabControl::TabTestDataClass* tab)
     {
-        TabControl::TabTestDataClass copy = *tab;
-        tab->ConvertUnitsToNewUnit(&copy, 0, false, false, false); // Saved in mm and N, as every .lr10k file
+        // Only the copy is made here. Converting it and making the JSON text run on the writer thread: they took
+        // tens of milliseconds for a long test, on the GUI thread every 5 s, so the GUI stuttered during tests.
+        // (They only touch the copy.)
+        auto copy = std::make_shared<TabControl::TabTestDataClass>(*tab);
 
         // A recovered test cannot be continued (the machine has moved on): it opens as a finished test
-        if (TestInProgress(copy))
+        if (TestInProgress(*copy))
         {
-            copy.test_finished = true;
-            copy.test_unfinished_test_started = false;
-            copy.test_running_test = false;
+            copy->test_finished = true;
+            copy->test_unfinished_test_started = false;
+            copy->test_running_test = false;
         }
-        if (copy.date.empty())
-            copy.date = NowAsTestDate();
+        if (copy->date.empty())
+            copy->date = NowAsTestDate();
 
-        auto data = std::make_shared<json>(DockingApps::mainFileSystem.CreateJSONDataFromCurrentTab(&copy));
-        g_writer->Write(FileOf((int)tab->tabId), [data] { return data->dump(); }); // Text made on the writer thread
+        g_writer->Write(FileOf((int)tab->tabId), [copy] {
+            copy->ConvertUnitsToNewUnit(copy.get(), 0, false, false, false); // Saved in mm and N, as every .lr10k file
+            return DockingApps::mainFileSystem.CreateJSONDataFromCurrentTab(copy.get()).dump();
+        });
     }
 
     struct Found

@@ -50,6 +50,7 @@ static const char* LR10KAppRepository = "lr10k-2027";       //!< GitHub reposito
 #include "styles.h"
 #include "ExcelReport.h"
 #include "CrashReport.h"
+#include "BreakDetection.h"
 #include <codecvt>
 
 // -----------------------------------------------------------------------------
@@ -605,10 +606,15 @@ namespace LR10KAppGlobals {
     //! \brief Enable or disable break threshold automatic detection.
     //inline std::atomic<int> enable_breakThreshold = 1;
 
-    //! \details The break threshold for a live testing. Will stop the test if the break point is e.g. 30 % lower than the UTS point.
-    inline float breakThreshold = 0.2f;  //!< \note percentage. This setting is not sent to the LR 10K, but calculated inside the software.
-    //! \brief Enable or disable break threshold automatic detection.
-    inline int enable_breakThreshold = 0;
+    //! \details Break detection (BreakDetection.h). Manual: the test ends when the load falls below this share of the
+    //!          highest load (0.2 = 20 %). Not sent to the LR 10K, calculated inside the software.
+    inline float breakThreshold = 0.2f;
+    //! \brief Break detection mode: 0 = Manual (breakThreshold), 1 = Automatic (a sudden drop of breakDropFraction).
+    inline int enable_breakThreshold = 1;
+    //! \brief Automatic break detection: a sudden drop of this share of the highest load is a break (0.4 = 40 %).
+    inline float breakDropFraction = 0.4f;
+    //! \brief Break detection: how long the drop must last (ms). If the load rises again meanwhile, it was a slip.
+    inline float breakConfirmMs = 1000.0f;
 
     //! \brief The range of which the extensiometer can travle.
     inline float extensiometerRange = 1000.0f;
@@ -765,6 +771,7 @@ namespace TabControl {
         std::string date;                           //!< Holds the date and time the test was done. (automated)
         bool tension;                               //!< Will be true if the user selected the test to be done with tension.
         bool testHasGoneAbove15N;                   //!< Is used for automatic break detection if the user has enabled it.
+        BreakDetection::Detector breakDetector;    //!< Break detection for this test (reset at Start Test; not saved).
         int unitsConvertionIndex;                   //!< This hold the unit convetion index for the current test.
 
         std::string current_temp_preSaveLocation;       //!< Will be used as a pre-save location. This is not saved in the .lr10k file.

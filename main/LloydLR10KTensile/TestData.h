@@ -78,6 +78,45 @@ namespace TestData
         return smoothed;
     }
 
+    /**
+        @brief  Moving average of both the load (y) and the extension (x) over `window` points, centred.
+        @details Used for the smoothed curve ("Smoothing Level of graph"). MovingAverageY only smoothed the load,
+                 so with the optical extensometer, whose extension is the noisy value (marker centres in pixels),
+                 the curve stayed jagged at any smoothing level. The average of an increasing extension still
+                 increases, and the raw data (saved, exported) is not changed.
+                 The first and last window/2 points are not changed; a window below 2, or longer than the curve,
+                 returns the curve unchanged.
+    **/
+    template <class Curve>
+    Curve MovingAverageXY(const Curve& curve, int window)
+    {
+        const int n = Count(curve);
+        if (window < 2 || n < window)
+            return curve;
+
+        Curve smoothed = curve;
+        const int half = window / 2;
+        const int values = 2 * half + 1;
+        // Running sums: the old loop added up the whole window for every point (slow for long tests)
+        double sumX = 0.0, sumY = 0.0;
+        for (int j = 0; j < values; ++j)
+        {
+            sumX += (double)curve[j].x;
+            sumY += (double)curve[j].y;
+        }
+        for (int i = half; i < n - half; ++i)
+        {
+            if (i > half)
+            {
+                sumX += (double)curve[i + half].x - (double)curve[i - half - 1].x;
+                sumY += (double)curve[i + half].y - (double)curve[i - half - 1].y;
+            }
+            smoothed[i].x = static_cast<decltype(smoothed[i].x)>(sumX / values);
+            smoothed[i].y = static_cast<decltype(smoothed[i].y)>(sumY / values);
+        }
+        return smoothed;
+    }
+
     //! Moves each point onto the curve point with the closest extension (both x and y are taken from the curve).
     template <class Points, class Curve>
     void SnapToCurve(Points& points, const Curve& curve)

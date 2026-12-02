@@ -295,20 +295,20 @@ json AppMainFileSystem::CreateJSONDataFromCurrentTab(TabControl::TabTestDataClas
     // if the slider was moved after the test without pressing "Update finished test")
     tabDataJson["appliedLoadError"] = tabData->oldLoadErrorValue;
 
-    // Plot data
-    for (int i = 0; i < tabData->LR10KTensileData.Data.Size; i++)
+    // Plot data. (snprintf instead of two std::ostringstream per point: the same text, many times faster. This runs
+    // on the GUI thread for every autosave, every 5 s during a test, and a long test made the GUI stutter.)
     {
-        std::ostringstream ss1_x;
-        std::ostringstream ss1_y;
-
-        ImVec2 data = tabData->LR10KTensileData.Data[i];
-
-        // Data point
-        ss1_x << std::fixed << std::setprecision(3) << data.x;
-        ss1_y << std::fixed << std::setprecision(3) << data.y;
-        std::string points[2] = { ss1_x.str(), ss1_y.str() };
-
-        tabDataJson["LR10KTensileData"].push_back(points);
+        json& points = tabDataJson["LR10KTensileData"];
+        points = json::array();
+        points.get_ref<json::array_t&>().reserve((size_t)tabData->LR10KTensileData.Data.Size);
+        char x[32], y[32];
+        for (int i = 0; i < tabData->LR10KTensileData.Data.Size; i++)
+        {
+            const ImVec2 data = tabData->LR10KTensileData.Data[i];
+            snprintf(x, sizeof(x), "%.3f", (double)data.x);
+            snprintf(y, sizeof(y), "%.3f", (double)data.y);
+            points.push_back(json::array({ x, y }));
+        }
     }
 
     // Sampling Rate (for plot)
@@ -1770,8 +1770,8 @@ void ExtensiometerWorkerThread()
 
             // Only lock for the split-second memory copy
             std::lock_guard<std::mutex> lock(g_CV_frameMutex);
-            tempCameraRGBA.copyTo(g_sharedCameraFrame);
-            tempMaskRGBA.copyTo(g_sharedMaskFrame);
+            g_sharedCameraFrame = std::move(tempCameraRGBA); // Handed over, no copy (the GUI takes it out)
+            g_sharedMaskFrame = std::move(tempMaskRGBA);
             g_hasNewFrame = true;
 
             lastUploadTime = frameTime;
@@ -1899,20 +1899,29 @@ void AppMainWidgets::ExtensiometerWindowDraw(TabControl::TabTestDataClass* tabDa
         // Note: We only upload if the camera is active AND we have a new frame.
         if (g_Extensiometer.is_active)
         {
-            std::unique_lock<std::mutex> lock(g_CV_frameMutex, std::try_to_lock);
-            if (lock.owns_lock() && g_hasNewFrame)
+            // Take the images out under the lock, upload them after it. The upload waits for the GPU to finish the
+            // copy, and it used to hold the lock all that time, so the camera thread waited for the GUI.
+            cv::Mat cameraFrame, maskFrame;
             {
-                if (!g_sharedCameraFrame.empty()) {
-                    UpdateTextureFromRawData(g_pd3dDevice, g_pd3dCommandQueue, g_CameraUploadCtx,
-                        g_hCpuDescCamera, &g_pResourceCamera,
-                        g_sharedCameraFrame.data, g_sharedCameraFrame.cols, g_sharedCameraFrame.rows);
+                std::unique_lock<std::mutex> lock(g_CV_frameMutex, std::try_to_lock);
+                if (lock.owns_lock() && g_hasNewFrame)
+                {
+                    cameraFrame = std::move(g_sharedCameraFrame); // The camera thread makes new ones
+                    maskFrame = std::move(g_sharedMaskFrame);
+                    g_sharedCameraFrame = cv::Mat();
+                    g_sharedMaskFrame = cv::Mat();
+                    g_hasNewFrame = false;
                 }
-                if (!g_sharedMaskFrame.empty()) {
-                    UpdateTextureFromRawData(g_pd3dDevice, g_pd3dCommandQueue, g_MaskUploadCtx,
-                        g_hCpuDescMask, &g_pResourceMask,
-                        g_sharedMaskFrame.data, g_sharedMaskFrame.cols, g_sharedMaskFrame.rows);
-                }
-                g_hasNewFrame = false;
+            }
+            if (!cameraFrame.empty()) {
+                UpdateTextureFromRawData(g_pd3dDevice, g_pd3dCommandQueue, g_CameraUploadCtx,
+                    g_hCpuDescCamera, &g_pResourceCamera,
+                    cameraFrame.data, cameraFrame.cols, cameraFrame.rows);
+            }
+            if (!maskFrame.empty()) {
+                UpdateTextureFromRawData(g_pd3dDevice, g_pd3dCommandQueue, g_MaskUploadCtx,
+                    g_hCpuDescMask, &g_pResourceMask,
+                    maskFrame.data, maskFrame.cols, maskFrame.rows);
             }
         }
 
@@ -2768,34 +2777,87 @@ void AppMainWidgets::SettingsWindowDraw(TabControl::TabTestDataClass* tabData, b
         // --------------------
         if (ImGui::BeginTabItem("Break Detection"))
         {
-            // The break detection threshold from UTS
+            // BreakDetection.h. (The two buttons used to be swapped: "Manual" ran the automatic check, and the
+            // settings were not saved.)
             ImGui::SeparatorText("Break Detection");
-            float breakThreshold = LR10KAppGlobals::breakThreshold * 100;
             ImGui::BeginDisabled(disableTestSettingsAdjustments);
-            ImGui::BeginDisabled(LR10KAppGlobals::enable_breakThreshold == 1);
             ImGui::PushFont(Extra::fonts.jetbrainsFont);
-            ImGui::Text("Will End Test when %.0f %% of maximum load found.", LR10KAppGlobals::breakThreshold * 100);
-            if (ImGui::InputFloat("##Break detection", &breakThreshold, (1.0f), (5.0f), "%.0f"))
-            {
-                if (breakThreshold < 0.0f)
-                    breakThreshold = 0.0f;
-                else if (breakThreshold > 100.0f)
-                    breakThreshold = 100.0f;
 
-                LR10KAppGlobals::breakThreshold = breakThreshold / 100;
-                DockingApps::mainFileSystem.SaveApplicationSettings();
-            }
-            ImGui::SameLine(); ImGui::Text("%%");
-            ImGui::EndDisabled();
-            int pointerBreakThresholdEnabled = LR10KAppGlobals::enable_breakThreshold;
-            bool manual = ImGui::RadioButton("Manual", &pointerBreakThresholdEnabled, 0); ImGui::SameLine();
-            bool automatic = ImGui::RadioButton("Automatic", &pointerBreakThresholdEnabled, 1);
-            ImGui::SetItemTooltip("Will be when load gets above\n15 N, then lower than 15 N.");
-            if (manual || automatic)
+            bool changed = false;
+            int mode = LR10KAppGlobals::enable_breakThreshold == 0 ? 0 : 1;
+            changed |= ImGui::RadioButton("Automatic", &mode, 1);
+            ImGui::SetItemTooltip("Ends the test when the load drops suddenly (by the share below)\n"
+                                  "and stays down, or when the load falls below 15 N.\n"
+                                  "Detection starts when the load has been above 15 N.");
+            ImGui::SameLine();
+            changed |= ImGui::RadioButton("Manual", &mode, 0);
+            ImGui::SetItemTooltip("Ends the test when the load falls below a share\n"
+                                  "of the highest load in the test (e.g. 20 %%).");
+            LR10KAppGlobals::enable_breakThreshold = mode;
+
+            ImGui::Spacing();
+            if (mode == 1)
             {
-                LR10KAppGlobals::enable_breakThreshold = pointerBreakThresholdEnabled;
-                DockingApps::mainFileSystem.SaveApplicationSettings();
+                // Automatic: the sudden drop that counts as a break
+                float dropPercent = LR10KAppGlobals::breakDropFraction * 100.0f;
+                ImGui::Text("A break is a sudden drop of at least:");
+                ImGui::SetNextItemWidth(180.0f);
+                if (ImGui::InputFloat("%##Break drop", &dropPercent, 5.0f, 10.0f, "%.0f"))
+                {
+                    LR10KAppGlobals::breakDropFraction = std::clamp(dropPercent, 5.0f, 95.0f) / 100.0f;
+                    changed = true;
+                }
+                ImGui::SetItemTooltip("Of the highest load in the test, within half a second.\n\n"
+                                      "Higher (e.g. 60 %%) = LESS sensitive: larger drops are needed,\n"
+                                      "    use this if slipping grips end the test.\n"
+                                      "Lower (e.g. 20 %%) = MORE sensitive: for brittle specimens\n"
+                                      "    or specimens that only lose part of the load when they break.\n"
+                                      "Default: 40 %%.");
             }
+            else
+            {
+                // Manual: the share of the highest load where the test ends
+                float breakThreshold = LR10KAppGlobals::breakThreshold * 100.0f;
+                ImGui::Text("End the test when the load is below:");
+                ImGui::SetNextItemWidth(180.0f);
+                if (ImGui::InputFloat("% of the maximum load##Break detection", &breakThreshold, 1.0f, 5.0f, "%.0f"))
+                {
+                    LR10KAppGlobals::breakThreshold = std::clamp(breakThreshold, 1.0f, 95.0f) / 100.0f;
+                    changed = true;
+                }
+                ImGui::SetItemTooltip("Higher (e.g. 50 %%) = MORE sensitive: ends sooner after the load drops.\n"
+                                      "Lower (e.g. 10 %%) = LESS sensitive: only when nearly all load is gone.\n"
+                                      "Default: 20 %%.");
+            }
+
+            // Both: how long the drop must last (a slipping grip catches again, a broken specimen does not)
+            float confirmMs = LR10KAppGlobals::breakConfirmMs;
+            ImGui::Text("The drop must last:");
+            ImGui::SetNextItemWidth(180.0f);
+            if (ImGui::InputFloat("ms##Break confirm", &confirmMs, 100.0f, 500.0f, "%.0f"))
+            {
+                LR10KAppGlobals::breakConfirmMs = std::clamp(confirmMs, 100.0f, 5000.0f);
+                changed = true;
+            }
+            ImGui::SetItemTooltip("If the load rises again within this time, the grips slipped and\n"
+                                  "caught again: the test goes on (a warning is written in the console).\n\n"
+                                  "Longer (e.g. 2000 ms) = LESS sensitive: better at ignoring slipping grips\n"
+                                  "    (worn claws), the test ends a little later after the break.\n"
+                                  "Shorter (e.g. 300 ms) = MORE sensitive: ends right after the break.\n"
+                                  "The break point is always placed just before the drop. Default: 1000 ms.");
+
+            if (ImGui::SmallButton("Defaults##Break detection"))
+            {
+                LR10KAppGlobals::enable_breakThreshold = 1;
+                LR10KAppGlobals::breakThreshold = 0.2f;
+                LR10KAppGlobals::breakDropFraction = 0.4f;
+                LR10KAppGlobals::breakConfirmMs = 1000.0f;
+                changed = true;
+            }
+
+            if (changed)
+                DockingApps::mainFileSystem.SaveApplicationSettings();
+
             ImGui::EndDisabled();
             ImGui::Spacing();
             ImGui::PopFont();
@@ -3211,93 +3273,41 @@ void cuttedOutAreaMarkedDeltaL(TabControl::TabTestDataClass* tabData)
     }
 }
 
-double max_load_seen = 0.0;
-bool test_started = false;
-
-// Inside your live data loop (where you receive 'current_load'):
-void CheckForFracture(double current_load, TabControl::TabTestDataClass* tabData)
+/**
+    @brief  Break detection while a test runs (BreakDetection.h): ends the test and marks the break point.
+    @details Called every frame; only the tab with a running (not paused) test is checked. The highest load is
+             kept per test (it was a global shared by all tabs and kept from the previous test).
+**/
+void CheckForFracture(double current_load, double current_extension, TabControl::TabTestDataClass* tabData)
 {
-    if (tabData == nullptr) return;
+    if (tabData == nullptr || !tabData->test_running_test || tabData->test_finished || !tabData->test_unfinished_test_started)
+        return;
+    if (tabData->CheckIfCrucialPointExsists(3)) // A break point is already there
+        return;
 
-    // 1. Keep track of the highest load (UTS)
-    if (current_load > max_load_seen) {
-        max_load_seen = current_load;
-    }
+    // Loads are in the test's unit (N or lbf): the fixed levels are given in newtons
+    const double unitConv_force = LR10KAppGlobals::GetUnitOption<double>(9) > 0.0 ? LR10KAppGlobals::GetUnitOption<double>(9) : 1.0;
+    BreakDetection::Settings settings;
+    settings.mode = LR10KAppGlobals::enable_breakThreshold == 0 ? BreakDetection::Mode::Manual : BreakDetection::Mode::Automatic;
+    settings.manualFraction = LR10KAppGlobals::breakThreshold;
+    settings.dropFraction = LR10KAppGlobals::breakDropFraction;
+    settings.confirmMs = LR10KAppGlobals::breakConfirmMs;
+    settings.armLoad = 15.0 * unitConv_force;
+    settings.recoverMinLoad = 3.0 * unitConv_force;
 
-    // 2. Ignore the first 10 Newtons of noise when the machine starts moving
-    if (max_load_seen > 10.0) {
-        test_started = true;
-    }
+    const long long nowMs = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    const BreakDetection::Event event = tabData->breakDetector.Update(current_extension, current_load, nowMs, settings);
+    tabData->testHasGoneAbove15N = tabData->breakDetector.Armed();
 
-    if (test_started && tabData->LR10KTensileData.Data.Size > 2)
+    if (event.type == BreakDetection::Event::Type::Slip)
     {
-        int latestPointIndex = tabData->LR10KTensileData.Data.Size - 1;
-        const ImVec2 latestDataPoint = tabData->LR10KTensileData.Data[latestPointIndex];
-
-        int prevPointIndex = tabData->LR10KTensileData.Data.Size - 2;
-        const ImVec2 prevDataPoint = tabData->LR10KTensileData.Data[prevPointIndex];
-
-        const float limit = 15.0f;
-
-        // Check if the current test has passed 15 N
-        if (current_load >= limit) {
-            tabData->testHasGoneAbove15N = true;
-        }
-
-        bool is_fractured = false;
-        ImVec2 fracture_point = latestDataPoint; // Default fracture point to the latest reading
-
-        // ---------------------------------------------------------
-        // MANUAL MODE: User defined a specific % drop from max load
-        // ---------------------------------------------------------
-        if (LR10KAppGlobals::enable_breakThreshold)
-        {
-            double fracture_threshold = max_load_seen * LR10KAppGlobals::breakThreshold;
-            double near_zero_threshold = 5.0;
-
-            if (current_load < fracture_threshold || current_load < near_zero_threshold)
-            {
-                is_fractured = true;
-            }
-        }
-        // ---------------------------------------------------------
-        // AUTOMATIC MODE: Smart detection
-        // ---------------------------------------------------------
-        else
-        {
-            if (tabData->testHasGoneAbove15N)
-            {
-                // Condition A: Sudden massive drop in load between two immediate ticks
-                // (e.g., the current load is 25% lower than the load just a fraction of a second ago)
-                if (current_load <= (prevDataPoint.y * 0.75))
-                {
-                    is_fractured = true;
-                    // Because the drop happens AFTER the break, the actual break point was the previous point!
-                    fracture_point = prevDataPoint;
-                }
-                // Condition B: Load gradually (or suddenly) drops below the absolute 15N limit 
-                else if (current_load < limit)
-                {
-                    is_fractured = true;
-                }
-            }
-        }
-
-        // ---------------------------------------------------------
-        // TRIGGER END TEST
-        // ---------------------------------------------------------
-        if (is_fractured)
-        {
-            bool hasId3 = tabData->CheckIfCrucialPointExsists(3);
-
-            // Only end the test if the fracture point hasn't already been assigned
-            // (Assuming your fracture point is index 3)
-            if (!hasId3)
-            {
-                tabData->AssignPoint_BreakPoint(tabData, fracture_point);
-                LR10KControlSystem::EndTest(tabData);
-            }
-        }
+        DockingApps::console.AddLog("[warning] The load fell %.0f %% and rose again: the grips slipped? The test goes on.", event.dropShare * 100.0);
+    }
+    else if (event.type == BreakDetection::Event::Type::Break)
+    {
+        DockingApps::console.AddLog("Break detected: the load fell %.0f %% of the maximum and stayed down for %.0f ms.", event.dropShare * 100.0, settings.confirmMs);
+        tabData->AssignPoint_BreakPoint(tabData, ImPlotPoint(event.breakPoint.x, event.breakPoint.y));
+        LR10KControlSystem::EndTest(tabData);
     }
 }
 
@@ -3367,16 +3377,16 @@ void AppMainWidgets::PlotWindowDraw(TabControl::TabTestDataClass* tabData)
     // -------------------------------------------------------------------------
     // ------------------ Check for fracture -----------------------------------
     // -------------------------------------------------------------------------
-    CheckForFracture(LR10KLoad, tabData);
+    CheckForFracture(LR10KLoad, LR10KExtension, tabData);
 
     // -------------------------------------------------------------------------
     // ------------------- Calculate Nominal and True Strain -------------------
     // -------------------------------------------------------------------------
 
     // Smoothed data will be available after test is finished, but we can still plot the raw data in real-time as it comes in
-    ImVector<ImVec2> stressStrainData = tabData->LR10KTensileData.Data;
-    if (tabData->LR10KTensileData.SmoothedData.Size == stressStrainData.Size)
-        stressStrainData = tabData->LR10KTensileData.SmoothedData;
+    // A reference, not a copy: the whole test was copied every frame (a long test made the GUI slower and slower)
+    const ImVector<ImVec2>& stressStrainData = tabData->LR10KTensileData.SmoothedData.Size == tabData->LR10KTensileData.Data.Size
+        ? tabData->LR10KTensileData.SmoothedData : tabData->LR10KTensileData.Data;
 
     // 2. Fetch constants safely (ensure A_0 and L_0 are not 0)
     StressStrainContext ctx;
@@ -3595,6 +3605,7 @@ void AppMainWidgets::PlotWindowDraw(TabControl::TabTestDataClass* tabData)
 
         // Assuming your real-time data is stored in standard arrays/vectors inside tabData
         if (LR10KAppGlobals::showStressStrain) {
+            ctx.RawData = stressStrainData.Data; // Again: the smoothing slider above may have replaced the curve's memory
             ImPlotSpec engineeringSpec, trueSpec;
             engineeringSpec.LineColor = ThemeApply::Col(themePalette.series[0]);
             trueSpec.LineColor = ThemeApply::Col(themePalette.series[1]);
