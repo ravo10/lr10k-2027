@@ -524,6 +524,29 @@ namespace
             ImGui::TextWrapped("a0: thickness and b0: width of the parallel length. L0: gauge length, between the gauge "
                                "marks (where the extension is measured). Lc: parallel length. Area S0 = a0 * b0.");
     }
+
+    //! The (?) after the gauge length: what L0 does with and without the optical extensometer.
+    void GaugeLengthHelp()
+    {
+        ImGui::SameLine();
+        ImGui::TextDisabled("(?)");
+        // Also when the inputs are disabled (global values in use, or a test started)
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled) && ImGui::BeginTooltip())
+        {
+            ImGui::PushTextWrapPos(ImGui::GetFontSize() * 32.0f);
+            ImGui::TextUnformatted(
+                "L0 is used for the strain in every test: strain = extension / L0 (and so for the E-modulus and the "
+                "true stress). The stress and the maximum force do not depend on L0.\n\n"
+                "With the optical extensometer: L0 is the distance between the two markers. The camera measures the "
+                "strain itself, so a wrong L0 does not change the strain or the E-modulus, only the extension shown in mm.\n\n"
+                "Without the extensometer (crosshead travel): L0 matters most. The crosshead stretches the whole free "
+                "length between the grips, not only the part between gauge marks, so enter that length (about the "
+                "parallel length Lc). The strain and E-modulus are then approximate: grip slip and the machine's own "
+                "stretch are counted as well.");
+            ImGui::PopTextWrapPos();
+            ImGui::EndTooltip();
+        }
+    }
 }
 
 void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalculator, ImGuiWindowFlags extern_windowFlags)
@@ -706,6 +729,7 @@ void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalcul
             }
 
             ImGui::Text("Gauge Length L0 (ε_n, σ_t, ε_t):");
+            GaugeLengthHelp();
             CreateInputDoubleElement(tabData, "##Gauge length", &tabData->length, 0.01, 1000);
             ImGui::EndDisabled();
 
@@ -730,6 +754,7 @@ void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalcul
             }
 
             ImGui::Text("Global Gauge Length L0 (ε_n, σ_t, ε_t):");
+            GaugeLengthHelp();
             CreateInputFloatElement(tabData, "##Global Gauge length", &LR10KAppGlobals::calc_length, 0.01f, 1000.0f);
             ImGui::PopFont();
 
