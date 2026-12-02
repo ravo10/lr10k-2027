@@ -549,6 +549,28 @@ namespace
             ImGui::EndTooltip();
         }
     }
+
+    //! The width of the input fields in the calculator (the default was the whole window width).
+    float CalculatorInputWidth() { return ImGui::GetFontSize() * 10.0f; }
+
+    /**
+        @brief  Starts a column of at most maxWidth, centred in the tab. Always call EndCentredColumn() after it.
+                A child that grows with its contents, so the window still scrolls as before.
+    **/
+    void BeginCentredColumn(const char* id, float maxWidth)
+    {
+        const float avail = ImGui::GetContentRegionAvail().x;
+        const float width = std::fmin(maxWidth, avail);
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::fmax(0.0f, (avail - width) * 0.5f));
+        ImGui::BeginChild(id, ImVec2(width, 0.0f), ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_NavFlattened);
+        ImGui::PushItemWidth(CalculatorInputWidth());
+    }
+
+    void EndCentredColumn()
+    {
+        ImGui::PopItemWidth();
+        ImGui::EndChild();
+    }
 }
 
 void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalculator, ImGuiWindowFlags extern_windowFlags)
@@ -559,7 +581,7 @@ void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalcul
     window_flags |= extern_windowFlags;
 
     ImGui::SetNextWindowPos(ImVec2(50, 50), ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowSize(ImVec2(680, 870), ImGuiCond_Once);
+    ImGui::SetNextWindowSize(ImVec2(1000, 900), ImGuiCond_Once);
 
     ImGui::Begin("Calculator", showCalculator, window_flags);
 
@@ -610,6 +632,8 @@ void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalcul
         // -------------------------------------------------------------------------
         if (ImGui::BeginTabItem("Material Properties"))
         {
+            BeginCentredColumn("##Centred Material Properties", ImGui::GetFontSize() * 60.0f);
+
             // --------------------------------
             // --- Buttons
             // --------------------------------
@@ -706,62 +730,70 @@ void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalcul
             if (ImGui::CollapsingHeader("Specimen dimensions (ISO 6892-1)", ImGuiTreeNodeFlags_DefaultOpen))
                 DrawSpecimenDiagram(LR10KAppGlobals::areaOptionPicked);
 
-            // Local values (start values)
+            // Global values (left) and local values, for this test (right), side by side
             ImGui::Spacing();
 
             ImGui::BeginDisabled(tabData->test_unfinished_test_started);
 
-            ImGui::BeginDisabled(LR10KAppGlobals::useGlobalValuesOnNewTests);
-            ImGui::PushStyleColor(ImGuiCol_Separator, greenColor);
-            ImGui::SeparatorText("Local Values | Material properties");
-            ImGui::PopStyleColor();
-
-            if (tabData->areaOptionPicked == 0)
+            if (ImGui::BeginTable("##Material values", 2, ImGuiTableFlags_SizingStretchSame | ImGuiTableFlags_BordersInnerV))
             {
-                ImGui::Text("Gauge Thickness a0 (σ_n, σ_t):");
-                CreateInputDoubleElement(tabData, "##Gauge thickness", &tabData->thickness, 0.01, 300);
+                // Global values
+                ImGui::TableNextColumn();
+                ImGui::PushStyleColor(ImGuiCol_Separator, orangeColor);
+                ImGui::SeparatorText("Global Values");
+                ImGui::PopStyleColor();
 
-                ImGui::Text("Gauge Width b0 (σ_n, σ_t):");
-                CreateInputDoubleElement(tabData, "##Gauge width", &tabData->width, 0.01, 500);
+                if (LR10KAppGlobals::areaOptionPicked == 0)
+                {
+                    ImGui::Text("Gauge Thickness a0 (σ_n, σ_t):");
+                    CreateInputFloatElement(tabData, "##Global thickness", &LR10KAppGlobals::calc_thickness, 0.01f, 300.0f);
+
+                    ImGui::Text("Gauge Width b0 (σ_n, σ_t):");
+                    CreateInputFloatElement(tabData, "##Global width", &LR10KAppGlobals::calc_width, 0.01f, 800.0f);
+                }
+                else if (LR10KAppGlobals::areaOptionPicked == 1)
+                {
+                    ImGui::Text("Gauge Diameter d0 (σ_n, σ_t):");
+                    CreateInputFloatElement(tabData, "##Global Diameter", &LR10KAppGlobals::calc_diameter, 0.01f, 500.0f);
+                }
+
+                ImGui::Text("Gauge Length L0 (ε_n, σ_t, ε_t):");
+                GaugeLengthHelp();
+                CreateInputFloatElement(tabData, "##Global Gauge length", &LR10KAppGlobals::calc_length, 0.01f, 1000.0f);
+
+                // Local values (this test's start values)
+                ImGui::TableNextColumn();
+                ImGui::BeginDisabled(LR10KAppGlobals::useGlobalValuesOnNewTests);
+                ImGui::PushStyleColor(ImGuiCol_Separator, greenColor);
+                ImGui::SeparatorText("Local Values (this test)");
+                ImGui::PopStyleColor();
+
+                if (tabData->areaOptionPicked == 0)
+                {
+                    ImGui::Text("Gauge Thickness a0 (σ_n, σ_t):");
+                    CreateInputDoubleElement(tabData, "##Gauge thickness", &tabData->thickness, 0.01, 300);
+
+                    ImGui::Text("Gauge Width b0 (σ_n, σ_t):");
+                    CreateInputDoubleElement(tabData, "##Gauge width", &tabData->width, 0.01, 500);
+                }
+                else if (tabData->areaOptionPicked == 1)
+                {
+                    ImGui::Text("Gauge Diameter d0 (σ_n, σ_t):");
+                    CreateInputDoubleElement(tabData, "##Diameter", &tabData->diameter, 0.01, 800);
+                }
+
+                ImGui::Text("Gauge Length L0 (ε_n, σ_t, ε_t):");
+                GaugeLengthHelp();
+                CreateInputDoubleElement(tabData, "##Gauge length", &tabData->length, 0.01, 1000);
+                ImGui::EndDisabled();
+
+                ImGui::EndTable();
             }
-            else if (tabData->areaOptionPicked == 1)
-            {
-                ImGui::Text("Gauge Diameter d0 (σ_n, σ_t):");
-                CreateInputDoubleElement(tabData, "##Diameter", &tabData->diameter, 0.01, 800);
-            }
-
-            ImGui::Text("Gauge Length L0 (ε_n, σ_t, ε_t):");
-            GaugeLengthHelp();
-            CreateInputDoubleElement(tabData, "##Gauge length", &tabData->length, 0.01, 1000);
-            ImGui::EndDisabled();
-
-            // Global values
-            ImGui::Spacing();
-            ImGui::PushStyleColor(ImGuiCol_Separator, orangeColor);
-            ImGui::SeparatorText("Global Values | Material properties");
-            ImGui::PopStyleColor();
-
-            if (LR10KAppGlobals::areaOptionPicked == 0)
-            {
-                ImGui::Text("Global Gauge Thickness a0 (σ_n, σ_t):");
-                CreateInputFloatElement(tabData, "##Global thickness", &LR10KAppGlobals::calc_thickness, 0.01f, 300.0f);
-
-                ImGui::Text("Global Gauge Width b0 (σ_n, σ_t):");
-                CreateInputFloatElement(tabData, "##Global width", &LR10KAppGlobals::calc_width, 0.01f, 800.0f);
-            }
-            else if (LR10KAppGlobals::areaOptionPicked == 1)
-            {
-                ImGui::Text("Global Gauge Diameter d0 (σ_n, σ_t):");
-                CreateInputFloatElement(tabData, "##Global Diameter", &LR10KAppGlobals::calc_diameter, 0.01f, 500.0f);
-            }
-
-            ImGui::Text("Global Gauge Length L0 (ε_n, σ_t, ε_t):");
-            GaugeLengthHelp();
-            CreateInputFloatElement(tabData, "##Global Gauge length", &LR10KAppGlobals::calc_length, 0.01f, 1000.0f);
             ImGui::PopFont();
 
             ImGui::EndDisabled();
 
+            EndCentredColumn();
             ImGui::EndTabItem();
         }
         // --------------------
@@ -769,6 +801,8 @@ void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalcul
         // --------------------
         if (ImGui::BeginTabItem("Stress Calculation"))
         {
+            BeginCentredColumn("##Centred Stress Calculation", ImGui::GetFontSize() * 44.0f);
+
             ImGuiStyle& style = ImGui::GetStyle();
             static float scaling_header = 1.5f;
             static float scaling = 1.3f;
@@ -1157,9 +1191,11 @@ void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalcul
                     ImGui::EndTabItem();
 
                 }
+
+                ImGui::EndTabBar(); // Only when BeginTabBar returned true
             }
 
-            ImGui::EndTabBar();
+            EndCentredColumn();
             ImGui::EndTabItem();
         }
         // --------------------
@@ -1167,6 +1203,8 @@ void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalcul
         // --------------------
         if (ImGui::BeginTabItem("Filters"))
         {
+            BeginCentredColumn("##Centred Filters", ImGui::GetFontSize() * 44.0f);
+
             ImGui::SeparatorText("Filter out extension from start (without extensometer)");
 
             ImGui::PushFont(Extra::fonts.jetbrainsFont);
@@ -1215,6 +1253,7 @@ void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalcul
             ImGui::Spacing();
             ImGui::PopFont();
 
+            EndCentredColumn();
             ImGui::EndTabItem();
         }
         // --------------------
@@ -1222,6 +1261,8 @@ void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalcul
         // --------------------
         if (ImGui::BeginTabItem("Extra Tools"))
         {
+            BeginCentredColumn("##Centred Extra Tools", ImGui::GetFontSize() * 44.0f);
+
             ImGui::SeparatorText("Calculate a percentage of the materials start length");
 
             ImGui::PushFont(Extra::fonts.jetbrainsFont);
@@ -1243,11 +1284,12 @@ void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalcul
             ImGui::Spacing();
             ImGui::PopFont();
 
+            EndCentredColumn();
             ImGui::EndTabItem();
         }
-    }
 
-    ImGui::EndTabBar();
+        ImGui::EndTabBar(); // Only when BeginTabBar returned true (it was called after the if, e.g. with the window collapsed)
+    }
 
     ImGui::Spacing();
     ImGui::End();
