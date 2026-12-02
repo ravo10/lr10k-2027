@@ -48,7 +48,7 @@ Without a laser cutter, a Ø5 mm hole punch through the green paper, or round gr
 
 ## Test specimens (3D printing)
 
-`tensile-tester-specimen-3D-print.zip` contains specimens for 3D printing, for practising or for testing printed materials. The 1 mm thick specimen fits the placement guide. Size: 150 mm long, 10 mm wide in the parallel part, 20 mm wide grip ends that are 23 mm long. The parallel part is long enough for the 60 mm gauge length.
+`tensile-tester-specimen-3D-print.zip` contains specimens for 3D printing, for practising or for testing printed materials. The 1 mm thick specimen fits the placement guide. Size: 150 mm long, 10 mm wide in the parallel part, 20 mm wide grip ends that are 23 mm long. The parallel part (the part with the same cross-section, Lc) is 60 mm long, the same as the 60 mm gauge length, so with the placement guide the marker centres land just where the shoulders start. That works, but leaves no margin: for extensometer tests a parallel length of 65-70 mm is better (ISO 6892-1 recommends Lc ≥ L0 + 1.5·√S0 for flat specimens, here at least 65 mm). With the current specimen you can also place the markers by hand about 50 mm apart and type the measured distance as L0. Without the extensometer this does not matter: type Lc (60 mm) as L0.
 
 ![A 3D-printable tensile specimen with its main dimensions (mm)](extensometer/tensile-tester-specimen-3D-print.png)
 
