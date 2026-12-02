@@ -538,11 +538,13 @@ namespace
                 "L0 is used for the strain in every test: strain = extension / L0 (and so for the E-modulus and the "
                 "true stress). The stress and the maximum force do not depend on L0.\n\n"
                 "With the optical extensometer: L0 is the distance between the two markers. The camera measures the "
-                "strain itself, so a wrong L0 does not change the strain or the E-modulus, only the extension shown in mm.\n\n"
-                "Without the extensometer (crosshead travel): L0 matters most. The crosshead stretches the whole free "
-                "length between the grips, not only the part between gauge marks, so enter that length (about the "
-                "parallel length Lc). The strain and E-modulus are then approximate: grip slip and the machine's own "
-                "stretch are counted as well.");
+                "strain itself, so a wrong L0 does not change the strain or the E-modulus, only the extension shown in mm. "
+                "Place both markers inside the parallel length Lc, a little away from the shoulders (ISO 6892-1: "
+                "Lc at least L0 + b0/2 for flat specimens).\n\n"
+                "Without the extensometer (crosshead travel): L0 matters most, because the strain is the crosshead "
+                "travel / L0. Enter the parallel length Lc (the part with the same cross-section): almost all the "
+                "stretching happens there. The strain and E-modulus are still approximate: the shoulders, grip slip "
+                "and the machine's own stretch are counted as well.");
             ImGui::PopTextWrapPos();
             ImGui::EndTooltip();
         }
