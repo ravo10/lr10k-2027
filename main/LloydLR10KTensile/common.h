@@ -250,8 +250,10 @@ struct Extra_Tools {
         ImGui::SetCursorScreenPos(ImVec2(pos.x + bar + padding.x, pos.y + padding.y));
         ImGui::TextUnformatted(buf);
 
-        // Reset Cursor for the next UI element
-        ImGui::SetCursorScreenPos(ImVec2(pos.x, rect_max.y + ImGui::GetStyle().ItemSpacing.y));
+        // The whole box as one item, so the next element goes below it. (Only moving the cursor there, without an
+        // item, makes ImGui assert when this is the last thing in a child window, e.g. the calculator's columns.)
+        ImGui::SetCursorScreenPos(pos);
+        ImGui::Dummy(ImVec2(rect_max.x - pos.x, rect_max.y - pos.y));
     }
 
     /**
