@@ -88,7 +88,7 @@ flowchart TD
 The extension comes from the crosshead's movement. Quick and good for comparing tests, but the E-modulus comes out lower than the material's, because the machine and the grips stretch too.
 
 1. **Connect.** *PC Config.* > pick the COM port of the LR 10K, then *Connect PC*. The console says when it is connected; *Start Test* tells you (as a tooltip) what is still missing.
-2. **Set up the test.** In *Settings*: tension or compression, crosshead and jog speed, the specimen's dimensions (thickness and width, or diameter, and gauge length L0), units and the load limit. Press **Apply to LR 10K**. Without the extensometer, enter the free length between the grips as L0, not the distance between gauge marks (see [Which gauge length L0 should I enter?](#which-gauge-length-l0-should-i-enter)).
+2. **Set up the test.** In *Settings*: tension or compression, crosshead and jog speed, the specimen's dimensions (thickness and width, or diameter, and gauge length L0), units and the load limit. Press **Apply to LR 10K**. Without the extensometer, enter the free length between the grips as L0, not the distance between gauge marks (see *Which gauge length L0 should I enter?* in the [FAQ](#faq)).
 3. **Clamp the specimen.** Move the crosshead with *Up*/*Down* (F2/F3, hold F4 to go faster) until the specimen sits in the grips without load. Press **Set zero point** (F6). Choose where the results go: *File* > *Specify Storage Folder*.
 4. *(extensometer only, see below)*
 5. **Run the test.** **Start Test** (F7). *Pause* (F9) and *Continue* (F7) if needed; *End Test* (F8) after fracture. The test also ends at the load limit.
