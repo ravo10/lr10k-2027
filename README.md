@@ -161,6 +161,8 @@ The program is C++20 with [Dear ImGui](https://github.com/ocornut/imgui) (dockin
 - Smoothing now smooths the extension too, so the optical extensometer curve is less jagged (the raw data is kept).
 - Faster: no copy of the test data every frame, autosave builds its file off the GUI thread, the camera image is uploaded outside the frame lock, and closed tabs free their data.
 - A drawing of the ISO 6892-1 specimen (a0, b0, d0, L0, Lc, S0) next to the dimension inputs.
+- Toe compensation (ISO 527-1, ASTM D638): one button moves the start of the strain axis to where the straight elastic line reaches zero load, so the slack and grip slip at the start are not counted in the strains. *Follow* keeps it in step when the E-modulus limits are moved. The start of the strain axis can now also be set above the graph in the main window, not only in *Calculator* > *Filters*.
+- Calculator: the global and local values side by side, a larger window, shorter inputs and centred tabs.
 - Fixed (sent earlier): the 50 N blocker stopping the motor on and off when the crosshead was pushed by hand.
 
 **v2.0.0** (November 2026)

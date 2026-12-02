@@ -146,6 +146,55 @@ namespace TestCalc
         return r;
     }
 
+    //! Toe compensation: where the straight elastic part of the curve, extended down, reaches zero load.
+    struct ToeResult
+    {
+        bool ok = false;             //!< False without both E-modulus limits, or if no rising line fits between them
+        double zeroOffset = 0.0;     //!< The new zero point on the extension axis (never below 0, never past the lower limit)
+        MaterialCalc::LinearFit fit; //!< load = slope * extension + intercept, between the E-modulus limits
+    };
+
+    /**
+        @brief  Toe compensation (ISO 527-1, ASTM D638): the zero point where the elastic line reaches zero load.
+        @details At the start of a test the specimen settles in the grips (and old grips slip), so the curve starts
+                 with a flat "toe". All strains measured from the zero point then include that slack. The straight
+                 part between the E-modulus limits (ModulusLower/ModulusUpper) is extended down to zero load; the
+                 extension there becomes the zero point (the `zeroOffset` of CalculateTensile).
+                 This corrects the strains (at yield, UTS, fracture). It does not change the E-modulus (the slope)
+                 or the stresses. The fit uses the measured load and extension, the same data as the E-modulus.
+    **/
+    inline ToeResult ToeCompensation(const std::vector<Sample>& data, const std::vector<MarkedPoint>& points)
+    {
+        ToeResult r;
+        bool hasLower = false, hasUpper = false;
+        double lower = 0.0, upper = 0.0;
+        for (const MarkedPoint& p : points)
+        {
+            if (p.id == ModulusLower && !hasLower) { lower = p.at.extension; hasLower = true; }
+            if (p.id == ModulusUpper && !hasUpper) { upper = p.at.extension; hasUpper = true; }
+        }
+        if (!hasLower || !hasUpper || lower == upper)
+            return r;
+
+        std::vector<double> extension, load;
+        extension.reserve(data.size());
+        load.reserve(data.size());
+        for (const Sample& s : data)
+        {
+            extension.push_back(s.extension);
+            load.push_back(s.load);
+        }
+        r.fit = MaterialCalc::FitLine(extension, load, lower, upper);
+        if (!r.fit.valid || r.fit.points < 3 || !(r.fit.slope > 0.0))
+            return r;
+
+        const double atZeroLoad = -r.fit.intercept / r.fit.slope;
+        const double first = lower < upper ? lower : upper;
+        r.zeroOffset = atZeroLoad < 0.0 ? 0.0 : (atZeroLoad > first ? first : atZeroLoad);
+        r.ok = true;
+        return r;
+    }
+
     //! Results of a 3-point bending test.
     struct BendingResults
     {

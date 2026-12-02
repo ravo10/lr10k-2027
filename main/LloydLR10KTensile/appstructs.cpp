@@ -3522,6 +3522,16 @@ void AppMainWidgets::PlotWindowDraw(TabControl::TabTestDataClass* tabData)
 
     ImGui::PopItemWidth();
 
+    // The start of the strain axis and the toe compensation (also in Calculator > Filters), for a finished test
+    if (tabData->test_finished)
+    {
+        const float needed = ImGui::GetFontSize() * 36.0f;
+        ImGui::SameLine(0.0f, 20.0f);
+        if (ImGui::GetContentRegionAvail().x < needed)
+            ImGui::NewLine();
+        DockingApps::calculator.DrawStrainStart(tabData, true);
+    }
+
     ImGui::Spacing();
 
     ImGui::PushFont(Extra::fonts.jetbrainsFont);

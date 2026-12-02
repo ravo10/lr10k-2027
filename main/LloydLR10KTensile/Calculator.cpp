@@ -208,6 +208,112 @@ static std::vector<TestCalc::MarkedPoint> MarkedPointsOf(const TabControl::TabTe
     return points;
 }
 
+bool AppCalculator::ApplyToeCompensation(TabControl::TabTestDataClass* tabData, bool log)
+{
+    if (tabData == nullptr)
+        return false;
+
+    const TestCalc::ToeResult toe = TestCalc::ToeCompensation(SamplesOf(tabData), MarkedPointsOf(tabData));
+    if (!toe.ok)
+    {
+        if (log)
+            DockingApps::console.AddLog("[warning] Toe compensation needs the two E-modulus limits on the rising, straight part of the curve.");
+        return false;
+    }
+
+    const float offset = (float)toe.zeroOffset;
+    if (std::fabs(offset - tabData->LR10OffsetZeroPointExtensionAxis) > 1e-6f)
+    {
+        tabData->LR10OffsetZeroPointExtensionAxis = offset;
+        defaultValuesGUI::offsetZeroPointExtensionAxis = offset; // The GUI copy of the shown test's value
+        tabData->NeedsRecalculation.markAsUnsaved = true;
+        tabData->NeedsRecalculation.recalculate = true;
+    }
+    if (log)
+        DockingApps::console.AddLog("Toe compensation: the strain now starts at %.3f %s, where the elastic line reaches zero load.",
+            offset, LR10KAppGlobals::GetUnitOption<const char*>(0));
+    return true;
+}
+
+void AppCalculator::DrawStrainStart(TabControl::TabTestDataClass* tabData, bool compact)
+{
+    if (tabData == nullptr)
+        return;
+    ImGui::PushID(compact ? "StrainStartMain" : "StrainStartCalculator");
+
+    const char* unit = LR10KAppGlobals::GetUnitOption<const char*>(0);
+    const double fractureExtension = tabData->GetFracturePoint(tabData).x;
+    const bool canEdit = fractureExtension > 0 || mainGUIGlobals::useDemoMode;
+    const double maxOffset = mainGUIGlobals::useDemoMode && fractureExtension <= 0 ? (double)defaultValuesGUI::extensionAxis : fractureExtension;
+
+    ImGui::BeginDisabled(!canEdit);
+
+    ImGui::AlignTextToFramePadding();
+    ImGui::Text(compact ? "Strain start:" : "Start of the strain axis:");
+    ImGui::SameLine();
+    float offset = tabData->LR10OffsetZeroPointExtensionAxis;
+    ImGui::SetNextItemWidth(ImGui::GetFontSize() * (compact ? 7.0f : 10.0f));
+    if (ImGui::InputFloat("##Strain start", &offset, 0.01f, 0.1f, "%.3f", ImGuiInputTextFlags_AutoSelectAll | ImGuiInputTextFlags_CharsScientific))
+    {
+        if (offset < 0.0f) offset = 0.0f;
+        if (offset > (float)maxOffset) offset = (float)maxOffset;
+        tabData->LR10OffsetZeroPointExtensionAxis = offset;
+        defaultValuesGUI::offsetZeroPointExtensionAxis = offset;
+        tabData->toeCompensationFollows = false; // Typed by hand: no longer follows the E-modulus limits
+        tabData->NeedsRecalculation.markAsUnsaved = true;
+        tabData->NeedsRecalculation.recalculate = true;
+    }
+    ImGui::SetItemTooltip("The extension where the strain starts (0 = the zero point). Only the calculated strains\n"
+                          "and the Excel report use it; the measured data is not changed.%s",
+                          canEdit ? "" : "\nNeeds a fracture point (a finished test).");
+    ImGui::SameLine();
+    ImGui::Text("%s", unit);
+    if (!compact && LR10KAppGlobals::showStressStrain)
+    {
+        const double l0 = tabData->length > 0.0 ? tabData->length : 1.0;
+        ImGui::SameLine();
+        ImGui::TextDisabled("(%.2f %% strain)", tabData->LR10OffsetZeroPointExtensionAxis / l0 * 100.0);
+    }
+
+    // Toe compensation
+    const bool hasLimits = TestData::HasId(tabData->plot_dataPoints, 5) && TestData::HasId(tabData->plot_dataPoints, 6);
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!hasLimits);
+    if (ImGui::Button("Toe compensation"))
+    {
+        if (ApplyToeCompensation(tabData, true))
+            PlaySoundEffect("buttonClick0");
+    }
+    ImGui::EndDisabled();
+    ImGui::SetItemTooltip("Sets the start of the strain axis where the straight elastic line\n"
+                          "(between the E-modulus limits) reaches zero load: removes the slack\n"
+                          "and the slipping grips at the start of the curve (ISO 527-1, ASTM D638).\n"
+                          "Corrects the strains, not the E-modulus (the slope).%s",
+                          hasLimits ? "" : "\n\nNeeds both E-modulus limits on the curve.");
+
+    ImGui::SameLine();
+    if (ImGui::Checkbox(compact ? "Follow" : "Follow the E-modulus limits", &tabData->toeCompensationFollows) && tabData->toeCompensationFollows)
+        ApplyToeCompensation(tabData, true);
+    ImGui::SetItemTooltip("Calculate the toe compensation again when the E-modulus limits are moved.");
+
+    if (tabData->LR10OffsetZeroPointExtensionAxis > 0.0f)
+    {
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Reset"))
+        {
+            tabData->LR10OffsetZeroPointExtensionAxis = 0.0f;
+            defaultValuesGUI::offsetZeroPointExtensionAxis = 0.0f;
+            tabData->toeCompensationFollows = false;
+            tabData->NeedsRecalculation.markAsUnsaved = true;
+            tabData->NeedsRecalculation.recalculate = true;
+        }
+        ImGui::SetItemTooltip("Start the strain at the zero point again (0 %s).", unit);
+    }
+
+    ImGui::EndDisabled();
+    ImGui::PopID();
+}
+
 void AppCalculator::CalculateStressPoints(TabControl::TabTestDataClass* tabData, bool playSound)
 {
     // Stress/strain at the crucial points and the E-modulus, from this test's own dimensions and data.
@@ -1205,52 +1311,18 @@ void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalcul
         {
             BeginCentredColumn("##Centred Filters", ImGui::GetFontSize() * 44.0f);
 
-            ImGui::SeparatorText("Filter out extension from start (without extensometer)");
+            ImGui::SeparatorText("Start of the strain axis (without extensometer)");
 
             ImGui::PushFont(Extra::fonts.jetbrainsFont);
-            // Have the option to move the starting strain point (x-axis) an offset distance from zero point
-            ImGui::Text("Remove some slack from\nthe extension/strain axis:");
-            ImGui::Text("0 mm = \"Default setup\".");
-            ImGui::Text("Will only affect the\nresult for calculation(s).");
-            ImGui::Text("* Fracture point is needed.");
-
-            ImGui::BeginDisabled(fracturePointExtension <= 0 && !mainGUIGlobals::useDemoMode);
-            if (ImGui::InputFloat("##Offset zero point ext.", &defaultValuesGUI::offsetZeroPointExtensionAxis, (0.01f), (0.1f), LR10KDataDeEncryptionSystem::figureOutHowManyDecimalPlacesToShowAccuracy_char(defaultValuesGUI::offsetZeroPointExtensionAxis), ImGuiInputTextFlags_AutoSelectAll | ImGuiInputTextFlags_CharsScientific))
-            {
-                // Will only be active if a fracture point is added
-                if (!mainGUIGlobals::useDemoMode)
-                {
-                    if (defaultValuesGUI::offsetZeroPointExtensionAxis < 0)
-                        defaultValuesGUI::offsetZeroPointExtensionAxis = 0;
-                    else if (defaultValuesGUI::offsetZeroPointExtensionAxis > fracturePointExtension)
-                        defaultValuesGUI::offsetZeroPointExtensionAxis = fracturePointExtension;
-                }
-                else
-                {
-                    if (defaultValuesGUI::offsetZeroPointExtensionAxis < 0)
-                        defaultValuesGUI::offsetZeroPointExtensionAxis = 0;
-                    else if (defaultValuesGUI::offsetZeroPointExtensionAxis > defaultValuesGUI::extensionAxis)
-                        defaultValuesGUI::offsetZeroPointExtensionAxis = defaultValuesGUI::extensionAxis;
-                }
-                // Save the current GUI value to tab
-                tabData->LR10OffsetZeroPointExtensionAxis = defaultValuesGUI::offsetZeroPointExtensionAxis;
-
-                // Recalculate
-                tabData->NeedsRecalculation.markAsUnsaved = true;
-                tabData->NeedsRecalculation.recalculate = true;
-            }
-
-            ImGui::SameLine();
-            ImGui::Text(LR10KAppGlobals::GetUnitOption<const char*>(0));
-
-            if (LR10KAppGlobals::showStressStrain && tabData != nullptr)
-            {
-                double L_0 = tabData->length > 1.0 ? tabData->length : 1.0;
-                ImGui::Text("(Offset in percentage: %.2f %%)", (defaultValuesGUI::offsetZeroPointExtensionAxis / L_0)*100);
-            }
-
-            ImGui::EndDisabled();
+            ImGui::TextWrapped("At the start of a test the specimen settles in the grips (worn grips slip), so the curve starts "
+                               "with a flat \"toe\" and every strain includes that slack. Moving the start of the strain axis "
+                               "removes it from the calculated strains and the Excel report; the measured data is not changed.");
+            ImGui::TextWrapped("Toe compensation (ISO 527-1, ASTM D638) places it where the straight elastic line between the "
+                               "E-modulus limits reaches zero load. It corrects the strains (at yield, UTS, fracture), not the "
+                               "E-modulus: that is the slope, and the crosshead also measures the grips and the machine "
+                               "stretching. For the E-modulus, use the optical extensometer.");
             ImGui::Spacing();
+            DockingApps::calculator.DrawStrainStart(tabData, false);
             ImGui::PopFont();
 
             EndCentredColumn();

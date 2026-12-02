@@ -754,6 +754,7 @@ namespace TabControl {
 
 
         float LR10OffsetZeroPointExtensionAxis; //!< Holds the offset from zero point relative to the extension axis. (remove som slack)
+        bool toeCompensationFollows = false;    //!< Toe compensation again when the E-modulus limits move (not saved in the file)
 
         std::vector<std::tuple<ImPlotPoint, int>> plot_dataPoints;    //!< This holds every custom data point classes added by the user (ID and Data) [ImPlotPoint], prop. index [int]. (will always be snapped onto the graph after the new update)
         float settings_speedAndPlot[3];             //!< Settings for the test. mm/min, mm/min & percentage (These are changing values)
@@ -1120,6 +1121,18 @@ struct AppCalculator
         @retval true if a point was placed.
     **/
     bool AutoPlacePoints(TabControl::TabTestDataClass* tabData, bool replace, bool includeYield = true);
+    /**
+        @brief  Toe compensation (TestCalc::ToeCompensation): the start of the strain axis where the elastic line
+                between the E-modulus limits reaches zero load.
+        @param  log - Write the result (or why it failed) to the console.
+        @retval false without both E-modulus limits on a rising line (the start is then not changed).
+    **/
+    bool ApplyToeCompensation(TabControl::TabTestDataClass* tabData, bool log);
+    /**
+        @brief  The start of the strain axis (the zero point offset) with the toe compensation button.
+                In the calculator's Filters tab and, compact, above the graph in the main window.
+    **/
+    void DrawStrainStart(TabControl::TabTestDataClass* tabData, bool compact);
     /**
         @brief Calculates stress points. Converting to crucial points to plot for nominal stress. This has to be executed before "CalculateStresses".
         @param tabData          -

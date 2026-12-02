@@ -159,6 +159,10 @@ void TabControl::CalculateDataFromTest(TabControl::TabTestDataClass* tabData)
 
         if (condition1)
         {
+            // The start of the strain axis follows the E-modulus limits (toe compensation), if chosen
+            if (tabData->toeCompensationFollows)
+                DockingApps::calculator.ApplyToeCompensation(tabData, false);
+
             // Calculate stresses
             DockingApps::calculator.CalculateStressPoints(tabData);
             if (tabData->NeedsRecalculation.markAsUnsaved) tabData->MarkTabAsUnsaved();

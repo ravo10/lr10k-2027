@@ -197,6 +197,72 @@ static void test_same_as_the_old_calculator_for_random_tests()
     }
 }
 
+// A curve with a toe (slack and slipping grips) up to 2.4 mm, then straight: load = 500 * (x - 2.0)
+static std::vector<Sample> toeCurve()
+{
+    std::vector<Sample> data;
+    for (int i = 0; i <= 800; ++i)
+    {
+        const double x = i * 0.01;
+        const double load = x < 2.4 ? 500.0 * 0.4 * (x / 2.4) * (x / 2.4) * (x / 2.4) : 500.0 * (x - 2.0);
+        data.push_back({ x, load });
+    }
+    return data;
+}
+
+static void test_toe_compensation()
+{
+    const std::vector<Sample> data = toeCurve();
+    const std::vector<MarkedPoint> points = { { ModulusLower, { 3.0, 500.0 } }, { ModulusUpper, { 4.0, 1000.0 } }, { Fracture, { 6.0, 2000.0 } } };
+
+    const ToeResult toe = ToeCompensation(data, points);
+    CHECK(toe.ok);
+    CHECK(std::fabs(toe.zeroOffset - 2.0) < 1e-9);
+    CHECK(std::fabs(toe.fit.slope - 500.0) < 1e-9);
+
+    // The strains move by offset / L0; the E-modulus (slope) and the stresses stay the same
+    const Specimen s = rectangular(1.0, 10.0, 50.0);
+    const TensileResults before = CalculateTensile(s, data, points, 0.0);
+    const TensileResults after = CalculateTensile(s, data, points, toe.zeroOffset);
+    CHECK(std::fabs(before.nominal[Fracture].strain - 6.0 / 50.0) < 1e-12);
+    CHECK(std::fabs(after.nominal[Fracture].strain - 4.0 / 50.0) < 1e-12);
+    CHECK(after.nominal[Fracture].stress == before.nominal[Fracture].stress);
+    CHECK(before.modulusFit.valid && after.modulusFit.valid);
+    CHECK(std::fabs(after.modulusFit.slope - before.modulusFit.slope) < 1e-6 * before.modulusFit.slope);
+
+    // The limits in the other order give the same
+    const std::vector<MarkedPoint> swapped = { { ModulusUpper, { 3.0, 500.0 } }, { ModulusLower, { 4.0, 1000.0 } } };
+    CHECK(std::fabs(ToeCompensation(data, swapped).zeroOffset - 2.0) < 1e-9);
+}
+
+static void test_toe_compensation_limits()
+{
+    const std::vector<Sample> data = toeCurve();
+    // Without both E-modulus limits: nothing
+    CHECK(!ToeCompensation(data, {}).ok);
+    CHECK(!ToeCompensation(data, { { ModulusLower, { 3.0, 500.0 } } }).ok);
+    CHECK(!ToeCompensation(data, { { ModulusLower, { 3.0, 500.0 } }, { ModulusUpper, { 3.0, 500.0 } } }).ok);
+
+    // A line that reaches zero load before 0 (no slack): the zero point stays at 0
+    std::vector<Sample> stiff;
+    for (int i = 0; i <= 100; ++i) stiff.push_back({ i * 0.01, 100.0 + 1000.0 * i * 0.01 });
+    const ToeResult none = ToeCompensation(stiff, { { ModulusLower, { 0.2, 0.0 } }, { ModulusUpper, { 0.6, 0.0 } } });
+    CHECK(none.ok);
+    CHECK(none.zeroOffset == 0.0);
+
+    // A falling load between the limits (limits placed after the maximum): not a toe
+    std::vector<Sample> falling;
+    for (int i = 0; i <= 100; ++i) falling.push_back({ i * 0.01, 1000.0 - 500.0 * i * 0.01 });
+    CHECK(!ToeCompensation(falling, { { ModulusLower, { 0.2, 0.0 } }, { ModulusUpper, { 0.6, 0.0 } } }).ok);
+
+    // A line that would reach zero load past the lower limit is clamped to it
+    std::vector<Sample> odd;
+    for (int i = 0; i <= 100; ++i) odd.push_back({ i * 0.01, i < 50 ? 0.0 : 10.0 * (i - 50) });
+    const ToeResult clamped = ToeCompensation(odd, { { ModulusLower, { 0.3, 0.0 } }, { ModulusUpper, { 0.9, 0.0 } } });
+    CHECK(clamped.ok);
+    CHECK(clamped.zeroOffset <= 0.3);
+}
+
 static void test_bending()
 {
     // t = 4, w = 10, span = 64 mm. Max 500 N at 3 mm (0.5 mm slack)
@@ -262,6 +328,8 @@ int main()
     test_missing_dimensions_do_not_divide_by_zero();
     test_modulus();
     test_same_as_the_old_calculator_for_random_tests();
+    test_toe_compensation();
+    test_toe_compensation_limits();
     test_bending();
     test_specimen_for_new_test();
 
