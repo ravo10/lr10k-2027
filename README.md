@@ -88,7 +88,7 @@ flowchart TD
 The extension comes from the crosshead's movement. Quick and good for comparing tests, but the E-modulus comes out lower than the material's, because the machine and the grips stretch too.
 
 1. **Connect.** *PC Config.* > pick the COM port of the LR 10K, then *Connect PC*. The console says when it is connected; *Start Test* tells you (as a tooltip) what is still missing.
-2. **Set up the test.** In *Settings*: tension or compression, crosshead and jog speed, the specimen's dimensions (thickness and width, or diameter, and gauge length L0), units and the load limit. Press **Apply to LR 10K**.
+2. **Set up the test.** In *Settings*: tension or compression, crosshead and jog speed, the specimen's dimensions (thickness and width, or diameter, and gauge length L0), units and the load limit. Press **Apply to LR 10K**. Without the extensometer, enter the free length between the grips as L0, not the distance between gauge marks (see [Which gauge length L0 should I enter?](#which-gauge-length-l0-should-i-enter)).
 3. **Clamp the specimen.** Move the crosshead with *Up*/*Down* (F2/F3, hold F4 to go faster) until the specimen sits in the grips without load. Press **Set zero point** (F6). Choose where the results go: *File* > *Specify Storage Folder*.
 4. *(extensometer only, see below)*
 5. **Run the test.** **Start Test** (F7). *Pause* (F9) and *Continue* (F7) if needed; *End Test* (F8) after fracture. The test also ends at the load limit.
@@ -201,6 +201,13 @@ It is only tested with the LR 10K and version 5.0 of its built-in software. Othe
 
 **Which webcam can I use for the extensometer?**
 Any USB webcam Windows recognises. Choose its resolution in the extensometer window; higher gives finer strain. A fixed focus or manual focus, and a stand that does not move, matter more than the resolution. At USN a Logitech BRIO 4K is used in a 3D-printed holder on the machine: see the [suggested extensometer setup](docs/extensometer-setup.md).
+
+**Which gauge length L0 should I enter?**
+L0 is used for the strain in every test (strain = extension ÷ L0), and so for the E-modulus and the true stress. The stress and the maximum force do not depend on it.
+- *With the optical extensometer:* L0 is the measured distance between the two markers. The camera measures the strain itself, so a wrong L0 does not change the strain or the E-modulus, only the extension shown in mm.
+- *Without the extensometer (crosshead travel):* L0 matters most, because the strain is the crosshead travel ÷ L0. The crosshead stretches the whole free length between the grips, so enter that length (about the parallel length Lc), not the distance between gauge marks. The strain and E-modulus are still approximate, because grip slip and the machine's own stretch are counted too.
+
+The *(?)* after *Gauge Length L0* in the *Calculator* says the same.
 
 **Where are my files?**
 Tests and Excel books go to the storage folder you choose (*File* > *Specify Storage Folder*). Settings, window layout and autosaves are in `%LOCALAPPDATA%\LR10K`; crash reports in *Documents\\LR10K crash reports*.
