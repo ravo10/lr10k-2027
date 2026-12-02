@@ -249,10 +249,10 @@ void AppCalculator::DrawStrainStart(TabControl::TabTestDataClass* tabData, bool 
     ImGui::BeginDisabled(!canEdit);
 
     ImGui::AlignTextToFramePadding();
-    ImGui::Text(compact ? "Strain start:" : "Start of the strain axis:");
+    ImGui::Text("Strain start:");
     ImGui::SameLine();
     float offset = tabData->LR10OffsetZeroPointExtensionAxis;
-    ImGui::SetNextItemWidth(ImGui::GetFontSize() * (compact ? 7.0f : 10.0f));
+    ImGui::SetNextItemWidth(ImGui::GetFontSize() * (compact ? 7.0f : 8.0f));
     if (ImGui::InputFloat("##Strain start", &offset, 0.01f, 0.1f, "%.3f", ImGuiInputTextFlags_AutoSelectAll | ImGuiInputTextFlags_CharsScientific))
     {
         if (offset < 0.0f) offset = 0.0f;
@@ -275,9 +275,10 @@ void AppCalculator::DrawStrainStart(TabControl::TabTestDataClass* tabData, bool 
         ImGui::TextDisabled("(%.2f %% strain)", tabData->LR10OffsetZeroPointExtensionAxis / l0 * 100.0);
     }
 
-    // Toe compensation
+    // Toe compensation (on its own line in the calculator, which is narrow)
     const bool hasLimits = TestData::HasId(tabData->plot_dataPoints, 5) && TestData::HasId(tabData->plot_dataPoints, 6);
-    ImGui::SameLine();
+    if (compact)
+        ImGui::SameLine();
     ImGui::BeginDisabled(!hasLimits);
     if (ImGui::Button("Toe compensation"))
     {
@@ -657,7 +658,7 @@ namespace
     }
 
     //! The width of the input fields in the calculator (the default was the whole window width).
-    float CalculatorInputWidth() { return ImGui::GetFontSize() * 10.0f; }
+    float CalculatorInputWidth() { return ImGui::GetFontSize() * 8.0f; }
 
     /**
         @brief  Starts a column of at most maxWidth, centred in the tab. Always call EndCentredColumn() after it.
@@ -687,7 +688,8 @@ void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalcul
     window_flags |= extern_windowFlags;
 
     ImGui::SetNextWindowPos(ImVec2(50, 50), ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowSize(ImVec2(1000, 900), ImGuiCond_Once);
+    // Wide enough for the global and local values side by side (scales with the text size)
+    ImGui::SetNextWindowSize(ImVec2(ImGui::GetFontSize() * 41.0f, 900.0f), ImGuiCond_Once);
 
     ImGui::Begin("Calculator", showCalculator, window_flags);
 
@@ -738,7 +740,7 @@ void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalcul
         // -------------------------------------------------------------------------
         if (ImGui::BeginTabItem("Material Properties"))
         {
-            BeginCentredColumn("##Centred Material Properties", ImGui::GetFontSize() * 60.0f);
+            BeginCentredColumn("##Centred Material Properties", ImGui::GetFontSize() * 38.0f);
 
             // --------------------------------
             // --- Buttons
@@ -747,7 +749,7 @@ void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalcul
 
             // If the user wants to insert parameters from loaded file
             // Load materials
-            if (ImGui::BeginChild("##Load material properties Button", ImVec2(210, 110)))
+            if (ImGui::BeginChild("##Load material properties Button", ImVec2(ImGui::GetFontSize() * 13.0f, 0.0f), ImGuiChildFlags_AutoResizeY))
             {
                 ImGui::Text("Load global material\nproperties into local\nvalues.");
 
@@ -764,7 +766,7 @@ void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalcul
 
             // Set material properties
             ImGui::SameLine();
-            if (ImGui::BeginChild("##Set material properties Button", ImVec2(190, 110)))
+            if (ImGui::BeginChild("##Set material properties Button", ImVec2(ImGui::GetFontSize() * 12.0f, 0.0f), ImGuiChildFlags_AutoResizeY))
             {
                 ImGui::Text("Set global material\nproperties from local\nvalues.");
 
@@ -779,7 +781,7 @@ void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalcul
 
             // Checkbox
             ImGui::SameLine();
-            if (ImGui::BeginChild("##Load from global values Checkbox", ImVec2(160, 110)))
+            if (ImGui::BeginChild("##Load from global values Checkbox", ImVec2(ImGui::GetFontSize() * 9.5f, 0.0f), ImGuiChildFlags_AutoResizeY))
             {
                 ImGui::Text("Always load from\nglobal values");
 
@@ -864,8 +866,8 @@ void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalcul
                 }
 
                 ImGui::Text("Gauge Length L0 (ε_n, σ_t, ε_t):");
-                GaugeLengthHelp();
                 CreateInputFloatElement(tabData, "##Global Gauge length", &LR10KAppGlobals::calc_length, 0.01f, 1000.0f);
+                GaugeLengthHelp(); // After the unit, so the label stays short and the columns narrow
 
                 // Local values (this test's start values)
                 ImGui::TableNextColumn();
@@ -889,8 +891,8 @@ void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalcul
                 }
 
                 ImGui::Text("Gauge Length L0 (ε_n, σ_t, ε_t):");
-                GaugeLengthHelp();
                 CreateInputDoubleElement(tabData, "##Gauge length", &tabData->length, 0.01, 1000);
+                GaugeLengthHelp();
                 ImGui::EndDisabled();
 
                 ImGui::EndTable();
@@ -907,7 +909,7 @@ void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalcul
         // --------------------
         if (ImGui::BeginTabItem("Stress Calculation"))
         {
-            BeginCentredColumn("##Centred Stress Calculation", ImGui::GetFontSize() * 44.0f);
+            BeginCentredColumn("##Centred Stress Calculation", ImGui::GetFontSize() * 38.0f);
 
             ImGuiStyle& style = ImGui::GetStyle();
             static float scaling_header = 1.5f;
@@ -1309,7 +1311,7 @@ void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalcul
         // --------------------
         if (ImGui::BeginTabItem("Filters"))
         {
-            BeginCentredColumn("##Centred Filters", ImGui::GetFontSize() * 44.0f);
+            BeginCentredColumn("##Centred Filters", ImGui::GetFontSize() * 38.0f);
 
             ImGui::SeparatorText("Start of the strain axis (without extensometer)");
 
@@ -1333,7 +1335,7 @@ void AppCalculator::Draw(TabControl::TabTestDataClass* tabData, bool* showCalcul
         // --------------------
         if (ImGui::BeginTabItem("Extra Tools"))
         {
-            BeginCentredColumn("##Centred Extra Tools", ImGui::GetFontSize() * 44.0f);
+            BeginCentredColumn("##Centred Extra Tools", ImGui::GetFontSize() * 38.0f);
 
             ImGui::SeparatorText("Calculate a percentage of the materials start length");
 

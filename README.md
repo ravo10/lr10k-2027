@@ -209,7 +209,7 @@ L0 is used for the strain in every test (strain = extension ÷ L0), and so for t
 - *With the optical extensometer:* L0 is the measured distance between the two markers. The camera measures the strain itself, so a wrong L0 does not change the strain or the E-modulus, only the extension shown in mm. What matters is where the markers are: both must be inside the parallel length Lc, a little away from the shoulders, where the stress is lower (ISO 6892-1 recommends Lc ≥ L0 + 1.5·√S0 for flat specimens, at least L0 + b0/2).
 - *Without the extensometer (crosshead travel):* L0 matters most, because the strain is the crosshead travel ÷ L0. Enter the parallel length Lc, the part with the same cross-section: almost all the stretching happens there, while the wider shoulders and grip ends stretch little. The strain and E-modulus are still approximate, because the shoulders, grip slip and the machine's own stretch are counted too.
 
-The *(?)* after *Gauge Length L0* in the *Calculator* says the same.
+The *(?)* next to *Gauge Length L0* in the *Calculator* says the same.
 
 **Where are my files?**
 Tests and Excel books go to the storage folder you choose (*File* > *Specify Storage Folder*). Settings, window layout and autosaves are in `%LOCALAPPDATA%\LR10K`; crash reports in *Documents\\LR10K crash reports*.
