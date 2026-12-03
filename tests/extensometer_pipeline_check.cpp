@@ -8,7 +8,8 @@
 // The same scene is drawn at 800 x 600, 1920 x 1080 and 3840 x 2160 (dot size, positions and movement scale with
 // the resolution) while one marker moves as in a test. Checked: the strain error, and the time per frame.
 //
-//   g++ -std=c++17 -O2 -I main/LloydLR10KTensile tests/extensometer_pipeline_check.cpp -o extensometer_pipeline_check $(pkg-config --cflags --libs opencv4)
+//   g++ -std=c++17 -O2 -I main/LloydLR10KTensile tests/extensometer_pipeline_check.cpp -o extensometer_pipeline_check
+//       -I /usr/include/opencv4 -lopencv_imgproc -lopencv_core
 //   ./extensometer_pipeline_check
 //
 // Run by .github/workflows/tests.yml (job "extensometer-opencv").
@@ -16,7 +17,8 @@
 #include "CameraResolution.h"
 #include "ExtensometerCentroid.h"
 
-#include <opencv2/opencv.hpp>
+#include <opencv2/core.hpp>   // Only core and imgproc: CI installs just these two modules
+#include <opencv2/imgproc.hpp>
 
 #include <algorithm>
 #include <chrono>
