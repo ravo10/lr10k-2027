@@ -77,6 +77,11 @@ jobs:
           g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
             -I main/LloydLR10KTensile tests/auto_points_test.cpp -o auto_points_test
           ./auto_points_test
+      - name: Real lab tests (notched aluminium, 2026-12-02)
+        run: |
+          g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+            -I . -I main/LloydLR10KTensile tests/lab_tests_test.cpp -o lab_tests_test
+          ./lab_tests_test
       - name: Excel export numbers (same as the old export)
         run: |
           g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
