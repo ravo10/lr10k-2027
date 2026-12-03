@@ -66,9 +66,9 @@ Without a laser cutter, a Ø5 mm hole punch through the green paper, or round gr
 
 More about the extensometer (resolution, smoothing, dead-band, recording) is in the [user guide](index.md#optical-extensometer).
 
-## Example: a 3D-printed PLA specimen (FTMA)
+## Example: an FDM 3D-printed PLA specimen
 
-A test at USN (December 2026) on a 3D-printed PLA specimen (FTMA), with the optical extensometer:
+A test at USN (December 2026) on an FDM 3D-printed PLA specimen, with the optical extensometer:
 
 - **Markers:** two red-brown dots on the green specimen, 50 mm apart. A marker colour far from the specimen's colour is easy to find (set it with *Pick from image*).
 - **Camera:** a plain USB webcam on a stand in front of the machine, square to the specimen. Lowering *Auto Exposure* (*Camera Properties*) gave a steadier tracking: a brighter picture makes the dots' edges bleed into the specimen, and the camera's own exposure changes move them from frame to frame. After changing it, press *SET L0 / RESET* and check *Measured noise*.
