@@ -210,7 +210,7 @@ Goal: the student or the lab can make new markers. Almost all filmed; only a few
 
 | File | What it shows | Where from |
 |---|---|---|
-| `markers_01_release.png` | The release page with the files | The [extensometer-tracking-marker release](https://github.com/ravo10/lr10k-2027/releases/tag/extensometer-tracking-marker-1.0) in the browser |
+| `markers_01_release.png` | The release page with the files | The [extensometer-tracking-marker release](https://github.com/ravo10/lr10k-2027/releases/tag/extensometer-tracking-marker-2.0) in the browser |
 | `markers_02_laser_settings.png` | The laser settings | `docs/extensometer/epilog-fusion-m2-paper-settings.png` |
 | `markers_03_guide_top.png` | The top of the placement guide | `docs/extensometer/placement-guide-top.png` |
 | `markers_04_specimen.png` | The 3D-print specimen with its dimensions | `docs/extensometer/tensile-tester-specimen-3D-print.png` |

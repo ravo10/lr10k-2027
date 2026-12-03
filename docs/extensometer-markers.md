@@ -2,7 +2,7 @@
 
 The optical extensometer measures strain from the distance between **two coloured dots** on the specimen. How well the dots are made and placed decides how exact the strain is. This page describes the markers that are used at USN and how to make them. The camera and its holder are in the [suggested extensometer setup](extensometer-setup.md).
 
-All the files are attached to the **[extensometer-tracking-marker release](https://github.com/ravo10/lr10k-2027/releases/tag/extensometer-tracking-marker-1.0)**:
+All the files are attached to the **[extensometer-tracking-marker release](https://github.com/ravo10/lr10k-2027/releases/tag/extensometer-tracking-marker-2.0)**:
 
 | File | What it is |
 |---|---|
@@ -19,7 +19,7 @@ All the files are attached to the **[extensometer-tracking-marker release](https
 | **Size** | **Ø5 mm** | Large enough to cover many pixels in the camera image, small enough that the centre is well defined. |
 | **Colour** | **Bright green, #00FF00** | The software's default marker colour (*Color Segmentation (HSV)* > *Default* in the extensometer window). Green stands out from metal, grey and black specimens, and from the machine. |
 | **Surface** | Matt paper (0.1 mm A4) | No reflections, and thin enough to follow the specimen without stiffening it. |
-| **Gauge length L0** | **60 mm** between the centres | Set by the placement guide. A longer L0 gives finer strain; it must fit on the specimen's parallel length and in the camera image. |
+| **Gauge length L0** | **50 mm** between the centres | Set by the placement guide (the first version: 60 mm). A longer L0 gives finer strain; it must fit on the specimen's parallel length and in the camera image. |
 
 Use only two dots of the marker colour in the camera image: other green objects (tape, labels, clothing) can be mistaken for markers. *Region of Interest* in the extensometer window hides the sides of the image if needed.
 
@@ -37,26 +37,23 @@ Without a laser cutter, a Ø5 mm hole punch through the green paper, or round gr
 
 ## Placing the markers
 
-1. 3D-print the placement guide from `tensile-tester-extensiometer-placement-guide-v2.zip`:
+1. 3D-print the placement guide from `tensile-tester-extensiometer-placement-guide-v2.zip`: the bottom part (`tensile-tester-extensiometer-placement-guide.STL`) and the top plate (`tensile-tester-extensiometer-placement-guide-top-50mm.STL` or `.3mf`, also in this repository: [docs/extensometer/](extensometer/tensile-tester-extensiometer-placement-guide-top-50mm.STL)):
 
-   ![The top of the placement guide: two Ø5 mm openings 60 mm apart](extensometer/placement-guide-top.png)
+   ![The top of the placement guide: two Ø5 mm openings 50 mm apart, the tensile test side on the left and the extensometer side on the right](extensometer/placement-guide-top-50mm.png)
 
-2. Lay the guide on the specimen and put one marker in each opening, so the two centres are **60 mm apart** and on the specimen's centre line, inside the parallel length.
+2. Lay the guide on the specimen and put one marker in each opening, so the two centres are **50 mm apart** and on the specimen's centre line, inside the parallel length.
 3. Glue them flat (for example with a glue stick or thin double-sided tape). Raised edges cast shadows and make the dot look smaller on one side.
-4. In the software, type **L0 = 60 mm** (or the distance you measured) in the extensometer window.
+4. Measure the real distance between the centres with a caliper, (outer edge to outer edge + inner edge to inner edge) ÷ 2, and type it as **L0** in the extensometer window (50 mm if you have no caliper).
 
-> **Tip: markers 50 mm apart on the printed specimen.** The printed specimen's parallel length is 60 mm, so with the 60 mm guide the marker centres sit right where the shoulders start (see [Test specimens](#test-specimens-3d-printing)). Markers 50 mm apart sit about 5 mm inside each end, where the stress is even, and the specimen is more likely to break between them. No new specimen or mould is needed:
+> **Why 50 mm and not 60 mm.** The printed specimen's parallel length is 60 mm. With markers 60 mm apart (the first version of the guide) their centres sat right where the shoulders start (see [Test specimens](#test-specimens-3d-printing)). At 50 mm they sit about 5 mm inside each end, where the stress is even, and the specimen is more likely to break between them.
 >
-> - **With a guide:** print `tensile-tester-extensiometer-placement-guide-top-50mm.STL` (or `.3mf`) from the v2 zip as the top part (also in this repository: [docs/extensometer/](extensometer/tensile-tester-extensiometer-placement-guide-top-50mm.STL)). It is the same top plate with the two openings moved to 50 mm apart (25 mm each side of the middle); the bottom part is unchanged. Place the markers as above and type **L0 = 50 mm** (or the distance you measured).
-> - **By hand:** mark the middle of the specimen (75 mm from either end) lightly with a pencil on the centre line, and put one marker centre 25 mm on each side of it.
->
-> Either way, measure the real distance between the centres with a caliper, (outer edge to outer edge + inner edge to inner edge) ÷ 2, and type it as **L0** in the extensometer window.
->
-> The markers are now about 17 % fewer pixels apart, which makes the strain a little coarser. Move the camera a little closer, or zoom in, so the markers are again far apart in the image.
+> - **Without a guide:** mark the middle of the specimen (75 mm from either end) lightly with a pencil on the centre line, and put one marker centre 25 mm on each side of it.
+> - The markers are fewer pixels apart than at 60 mm, which makes the strain a little coarser. Move the camera a little closer, or zoom in, so the markers are again far apart in the image.
+> - The 60 mm top plate is still in the zip as SolidWorks part (`tensile-tester-extensiometer-placement-guide-top.SLDPRT`) for specimens with a longer parallel length.
 
 ## Test specimens (3D printing)
 
-`tensile-tester-specimen-3D-print.zip` contains specimens for 3D printing, for practising or for testing printed materials. The 1 mm thick specimen fits the placement guide. Size: 150 mm long, 10 mm wide in the parallel part, 20 mm wide grip ends that are 23 mm long. The parallel part (the part with the same cross-section, Lc) is 60 mm long, the same as the 60 mm gauge length, so with the placement guide the marker centres land just where the shoulders start. That works, but leaves no margin: for extensometer tests a parallel length of 65-70 mm is better (ISO 6892-1 recommends Lc ≥ L0 + 1.5·√S0 for flat specimens, here at least 65 mm). With the current specimen, place the markers about 50 mm apart instead (see the tip under [Placing the markers](#placing-the-markers)). Without the extensometer this does not matter: type Lc (60 mm) as L0.
+`tensile-tester-specimen-3D-print.zip` contains specimens for 3D printing, for practising or for testing printed materials. The 1 mm thick specimen fits the placement guide. Size: 150 mm long, 10 mm wide in the parallel part, 20 mm wide grip ends that are 23 mm long. The parallel part (the part with the same cross-section, Lc) is 60 mm long. The placement guide puts the markers 50 mm apart, about 5 mm inside each end of it, where the stress is even (ISO 6892-1 recommends Lc ≥ L0 + 1.5·√S0 for flat specimens: for L0 = 50 mm, at least about 55 mm). Markers 60 mm apart would sit right where the shoulders start; for that, the parallel length would need to be 65-70 mm. Without the extensometer this does not matter: type Lc (60 mm) as L0.
 
 ![A 3D-printable tensile specimen with its main dimensions (mm)](extensometer/tensile-tester-specimen-3D-print.png)
 
@@ -64,7 +61,7 @@ Without a laser cutter, a Ø5 mm hole punch through the green paper, or round gr
 
 1. *View* > *Extensometer*, switch the camera on.
 2. Under *Color Segmentation (HSV)*, press **Pick from image** and click the middle of one marker in the camera image: the software takes the marker's real colour under this light (from the full-resolution camera frame) and sets the colour ranges from it, with room for shading at the marker's edges. *Default* (green) and the *Target Color* box also work. The *Mask (binary)* or *Side by side* tab must show the two dots as white, round blobs, and nothing else.
-3. Type L0 (60 mm with the placement guide). *Tracking* must show **2 markers**.
+3. Type L0 (50 mm with the placement guide, or the distance you measured). *Tracking* must show **2 markers**.
 4. *Set zero point* (F6) also zeroes the optical extension.
 
 More about the extensometer (resolution, smoothing, dead-band, recording) is in the [user guide](index.md#optical-extensometer).
