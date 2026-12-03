@@ -19,6 +19,10 @@
                - in between linear, so an edge pixel counts by how much of it is marker: that gives the sub-pixel
                  position. The centre is the weighted mean.
 
+               White and black markers (Options::target) have no chroma: for them the "markerness" is the
+               whiteness V * (255 - S) / 255, or the darkness 255 - V. The rest is the same: the background is
+               taken from the rectangle's border, so a white dot on a grey specimen works like a coloured one.
+
 **/
 #pragma once
 
@@ -54,9 +58,13 @@ namespace ExtensometerCentroid
         int x = 0, y = 0, width = 0, height = 0;
     };
 
+    //! What makes a pixel marker: its colour (hue range), or being white or black
+    enum class Target { Colour, White, Black };
+
     struct Options
     {
-        int hMin = 25, hMax = 85;  //!< The marker's hue range (from the settings)
+        Target target = Target::Colour;
+        int hMin = 25, hMax = 85;  //!< The marker's hue range (from the settings; only for Target::Colour)
         double hueBand = 8.0;      //!< Hue this far outside the range still counts a little
         int localRadius = 2;       //!< A pixel is compared with the brightest marker pixel within this many pixels
         double minLocalContrast = 0.25; //!< ... which must reach this fraction of the marker's chroma (else: noise)
@@ -91,6 +99,10 @@ namespace ExtensometerCentroid
 
         auto markerness = [&](int x, int y) {
             const std::uint8_t* p = hsv + (std::size_t)y * hsvStep + 3 * x;
+            if (options.target == Target::White)
+                return p[2] * (255.0 - p[1]) / 255.0;
+            if (options.target == Target::Black)
+                return 255.0 - p[2];
             return SoftHue(p[0], options.hMin, options.hMax, options.hueBand) * p[1] * p[2] / 255.0;
         };
 

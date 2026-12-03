@@ -17,6 +17,12 @@
                A sample that is hardly coloured (white, grey, black: the specimen, a grip, a shadow) is refused:
                the mask would then find the background instead of the marker.
 
+               White and black markers have no hue, so they cannot be picked this way: the White and Black
+               buttons set fixed ranges instead (WhiteRange, BlackRange): any hue, and low saturation and high
+               brightness (white) or low brightness (black). KindOf() tells such a range from a colour range;
+               the sub-pixel centre (ExtensometerCentroid.h) then weights pixels by whiteness or darkness instead
+               of by colour.
+
                Hue is a circle (OpenCV: 0..179, 2 degrees per step): red is at both ends. A hue range with
                hMin > hMax wraps around, e.g. 170..10 for a red marker (170..179 and 0..10). The helpers below
                (HueWidth, HueCentre, HueRangeAround, InHueRange) handle that; the mask is then made of two parts
@@ -97,6 +103,38 @@ namespace MarkerColourPick
         parts.lo[0] = hMin; parts.hi[0] = kHueSteps - 1;
         parts.lo[1] = 0;    parts.hi[1] = hMax;
         return parts;
+    }
+
+    // ---------------------------------------------------------------------------------------------------------
+    // White and black markers (no hue)
+    // ---------------------------------------------------------------------------------------------------------
+
+    inline constexpr int kWhiteMaxSat = 60;  //!< White: saturation up to this (a bit of colour cast from the light)
+    inline constexpr int kWhiteMinVal = 170; //!< White: brightness from this
+    inline constexpr int kBlackMaxVal = 70;  //!< Black: brightness up to this (any saturation: dark pixels are noisy)
+
+    enum class MarkerKind { Colour, White, Black };
+
+    inline HsvRange WhiteRange() { return HsvRange{ 0, 179, 0, kWhiteMaxSat, kWhiteMinVal, 255 }; }
+    inline HsvRange BlackRange() { return HsvRange{ 0, 179, 0, 255, 0, kBlackMaxVal }; }
+
+    //! A range of all hues that only takes dark pixels is black, one that only takes pale bright pixels is white.
+    inline MarkerKind KindOf(const HsvRange& r)
+    {
+        // (All hues, or nearly: moving the colour box keeps the width, which can then leave a gap of a step or two)
+        const bool allHues = HueWidth(r.hMin, r.hMax) >= kHueSteps - 4;
+        if (!allHues) return MarkerKind::Colour;
+        if (r.vMax <= 127) return MarkerKind::Black;
+        if (r.sMax <= 127 && r.vMin >= 128) return MarkerKind::White;
+        return MarkerKind::Colour;
+    }
+
+    //! For the message when the eyedropper refuses a sample: it looks white or black (use those buttons).
+    inline MarkerKind LooksLike(int s, int v)
+    {
+        if (v <= kBlackMaxVal) return MarkerKind::Black;
+        if (s <= kWhiteMaxSat && v >= kWhiteMinVal) return MarkerKind::White;
+        return MarkerKind::Colour;
     }
 
     // ---------------------------------------------------------------------------------------------------------

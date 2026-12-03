@@ -137,6 +137,29 @@ static void test_sample_radius()
     CHECK(SampleRadius(3840) == 8);  // 17 x 17 pixels (a Ø5 mm marker is ~40 px wide at 4K, L0 60 mm)
 }
 
+static void test_white_and_black()
+{
+    // The White / Black buttons: all hues, and pale bright or dark pixels
+    const HsvRange w = WhiteRange(), b = BlackRange();
+    CHECK(w.hMin == 0 && w.hMax == 179 && b.hMin == 0 && b.hMax == 179);
+    CHECK(KindOf(w) == MarkerKind::White);
+    CHECK(KindOf(b) == MarkerKind::Black);
+    CHECK(KindOf(HsvRange{ 25, 85, 60, 255, 50, 255 }) == MarkerKind::Colour); // The green default
+    CHECK(KindOf(HsvRange{ 0, 179, 0, 255, 0, 255 }) == MarkerKind::Colour);   // Everything: not white or black
+    CHECK(KindOf(HsvRange{ 0, 30, 0, 40, 200, 255 }) == MarkerKind::Colour);    // Pale, but one hue range
+
+    // The colour box moved (keeps the widths): all hues stay all hues, so still white
+    HsvRange moved = HueRangeAround(120, HueWidth(w.hMin, w.hMax) / 2, w);
+    CHECK(KindOf(moved) == MarkerKind::White);
+
+    // A white or black sample is refused by the eyedropper, with a hint which button to use
+    const auto white = Pixels(25, 30, 15, 245);
+    CHECK(!FromPixels(white.data(), 25).ok);
+    CHECK(LooksLike(15, 245) == MarkerKind::White);
+    CHECK(LooksLike(200, 25) == MarkerKind::Black);
+    CHECK(LooksLike(40, 120) == MarkerKind::Colour); // Grey: neither
+}
+
 int main()
 {
     test_green_marker();
@@ -146,6 +169,7 @@ int main()
     test_red_wraps_around();
     test_hue_helpers();
     test_sample_radius();
+    test_white_and_black();
     if (g_failures == 0)
         std::printf("marker_colour_pick_test: all tests passed\n");
     return g_failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;

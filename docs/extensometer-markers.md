@@ -60,7 +60,7 @@ Without a laser cutter, a Ø5 mm hole punch through the green paper, or round gr
 ## In the software
 
 1. *View* > *Extensometer*, switch the camera on.
-2. Under *Color Segmentation (HSV)*, press **Pick from image** and click the middle of one marker in the camera image: the software takes the marker's real colour under this light (from the full-resolution camera frame) and sets the colour ranges from it, with room for shading at the marker's edges. *Default* (green) and the *Target Color* box also work. The *Mask (binary)* or *Side by side* tab must show the two dots as white, round blobs, and nothing else.
+2. Under *Color Segmentation (HSV)*, press **Pick from image** and click the middle of one marker in the camera image: the software takes the marker's real colour under this light (from the full-resolution camera frame) and sets the colour ranges from it, with room for shading at the marker's edges. *Default* (green) and the *Target Color* box also work. White or black markers cannot be picked (they have no colour): press **White** or **Black** instead; use them on a dark or a light specimen respectively. The *Mask (binary)* or *Side by side* tab must show the two dots as white, round blobs, and nothing else.
 3. Type L0 (50 mm with the placement guide, or the distance you measured). *Tracking* must show **2 markers**.
 4. *Set zero point* (F6) also zeroes the optical extension.
 

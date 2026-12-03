@@ -72,6 +72,26 @@ static Image Disc(double cx, double cy, double radius, double shade = 0.0, doubl
     return img;
 }
 
+// A plain disc of colour (mr, mg, mb) on a plain background, mixed by coverage like Disc()
+static Image DiscRgb(double cx, double cy, double radius, double mr, double mg, double mb, double br, double bgc, double bb)
+{
+    Image img;
+    for (int y = 0; y < H; ++y)
+        for (int x = 0; x < W; ++x)
+        {
+            int inside = 0;
+            for (int sy = 0; sy < 16; ++sy)
+                for (int sx = 0; sx < 16; ++sx)
+                {
+                    const double px = x + (sx + 0.5) / 16.0, py = y + (sy + 0.5) / 16.0;
+                    inside += (px - cx) * (px - cx) + (py - cy) * (py - cy) <= radius * radius;
+                }
+            const double cover = inside / 256.0;
+            img.SetRgb(x, y, br + cover * (mr - br), bgc + cover * (mg - bgc), bb + cover * (mb - bb));
+        }
+    return img;
+}
+
 struct HsvRange { int hMin, hMax, sMin, sMax, vMin, vMax; };
 
 // The old way: a black-and-white mask (inside the range or not), grown by `grow` pixels, centre of the mask
@@ -213,6 +233,32 @@ static void test_rect_and_mask()
     CHECK(half.ok && half.y + 0.5 < 40.7 - 1.0);
 }
 
+static void test_white_and_black_markers()
+{
+    // White and black dots have no colour: weighted by whiteness / darkness (Target::White / Black)
+    Options white, black;
+    white.target = Target::White;
+    black.target = Target::Black;
+    double worst = 0.0;
+    for (int i = 0; i < 5; ++i)
+    {
+        const double cx = 60.0 + 0.13 * i, cy = 59.0 + 0.21 * i;
+        // White on a dark grey specimen (slightly blue: a cool light), black on a light grey one
+        const Image w = DiscRgb(cx, cy, 6.0, 245, 245, 250, 70, 72, 80);
+        const Image b = DiscRgb(cx, cy, 6.0, 20, 20, 22, 170, 165, 160);
+        const Rect rect{ 40, 40, 40, 40 };
+        Centre cw = WeightedCentre(w.hsv.data(), W * 3, W, H, nullptr, 0, rect, white);
+        Centre cb = WeightedCentre(b.hsv.data(), W * 3, W, H, nullptr, 0, rect, black);
+        CHECK(cw.ok && cb.ok);
+        worst = std::max({ worst, std::hypot(cw.x + 0.5 - cx, cw.y + 0.5 - cy), std::hypot(cb.x + 0.5 - cx, cb.y + 0.5 - cy) });
+
+        // With the colour weighting (the old code for any marker) a white dot has no weight at all
+        CHECK(!WeightedCentre(w.hsv.data(), W * 3, W, H, nullptr, 0, rect, Options{}).ok);
+    }
+    std::printf("  white/black markers: worst error %.3f px\n", worst);
+    CHECK(worst < 0.03);
+}
+
 int main()
 {
     test_soft_weights();
@@ -220,6 +266,7 @@ int main()
     test_uneven_light();
     test_noise();
     test_rect_and_mask();
+    test_white_and_black_markers();
 
     if (g_failures == 0)
         std::printf("extensometer_centroid_test: all tests passed\n");

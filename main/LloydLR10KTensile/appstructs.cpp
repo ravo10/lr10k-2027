@@ -1380,6 +1380,13 @@ namespace {
     }
 }
 
+//! The HSV ranges in the settings (read by the camera thread and the GUI)
+static MarkerColourPick::HsvRange CurrentMarkerRange()
+{
+    return MarkerColourPick::HsvRange{ g_Extensiometer.settings.h_min, g_Extensiometer.settings.h_max,
+        g_Extensiometer.settings.s_min, g_Extensiometer.settings.s_max, g_Extensiometer.settings.v_min, g_Extensiometer.settings.v_max };
+}
+
 void ExtensiometerWorkerThread()
 {
     // =========================================================
@@ -1653,6 +1660,13 @@ void ExtensiometerWorkerThread()
             ExtensometerCentroid::Options centreOptions;
             centreOptions.hMin = g_Extensiometer.settings.h_min;
             centreOptions.hMax = g_Extensiometer.settings.h_max;
+            // White and black markers have no colour: weighted by whiteness / darkness (the White and Black buttons)
+            switch (MarkerColourPick::KindOf(CurrentMarkerRange()))
+            {
+            case MarkerColourPick::MarkerKind::White: centreOptions.target = ExtensometerCentroid::Target::White; break;
+            case MarkerColourPick::MarkerKind::Black: centreOptions.target = ExtensometerCentroid::Target::Black; break;
+            default: break;
+            }
 
             // Many blobs (a specimen that shattered, or a mask that finds the background): no valid frame anyway
             // (exactly two markers are needed), so the plain centres only: the sub-pixel centre of hundreds of
@@ -1812,6 +1826,14 @@ void ExtensiometerWorkerThread()
 //! The eyedropper is on: the next click on the camera image picks the marker colour (GUI thread only)
 static bool g_PickingMarkerColour = false;
 
+//! Sets the HSV ranges (the White / Black buttons, the eyedropper)
+static void SetMarkerRange(const MarkerColourPick::HsvRange& r)
+{
+    g_Extensiometer.settings.h_min = r.hMin; g_Extensiometer.settings.h_max = r.hMax;
+    g_Extensiometer.settings.s_min = r.sMin; g_Extensiometer.settings.s_max = r.sMax;
+    g_Extensiometer.settings.v_min = r.vMin; g_Extensiometer.settings.v_max = r.vMax;
+}
+
 void SetExtensiometerTargetColor(float* color, bool reset = false)
 {
     if (reset)
@@ -1833,6 +1855,13 @@ void SetExtensiometerTargetColor(float* color, bool reset = false)
 
     float r, g, b;
     ImGui::ColorConvertHSVtoRGB(h_avg / 180.0f, s_avg / 255.0f, v_avg / 255.0f, r, g, b);
+    // White and black ranges show as white and black (their middle would be a grey with a random hue)
+    switch (MarkerColourPick::KindOf(CurrentMarkerRange()))
+    {
+    case MarkerColourPick::MarkerKind::White: r = g = b = 1.0f; break;
+    case MarkerColourPick::MarkerKind::Black: r = g = b = 0.0f; break;
+    default: break;
+    }
     color[0] = r; color[1] = g; color[2] = b;
 
     // Save only when the colour changed. This runs every frame while the settings panel is open, and it used to
@@ -2512,6 +2541,35 @@ void AppMainWidgets::ExtensiometerWindowDraw(TabControl::TabTestDataClass* tabDa
                         }
                         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Reset to default Green markers.");
 
+                        // White and black markers: they have no colour to pick from the image (MarkerColourPick.h)
+                        ImGui::SameLine();
+                        if (ImGui::Button("White"))
+                        {
+                            SetMarkerRange(MarkerColourPick::WhiteRange());
+                            SetExtensiometerTargetColor(color); // Updates the colour box and saves the settings
+                            DockingApps::mainFileSystem.SaveApplicationSettings();
+                            DockingApps::console.AddLog("Extensometer: white markers (any hue, saturation 0-%d, brightness %d-255).",
+                                MarkerColourPick::kWhiteMaxSat, MarkerColourPick::kWhiteMinVal);
+                        }
+                        ImGui::SetItemTooltip("White markers (they cannot be picked from the image: white has no colour).\n"
+                            "Use them on a dark specimen: everything bright and pale is found,\n"
+                            "also a white specimen, paper or reflections. Narrow the Region of Interest\n"
+                            "and check the \"Mask (binary)\" tab.\n"
+                            "Under strong light, lower \"Val Min\" in Advanced if the markers are missed.");
+                        ImGui::SameLine();
+                        if (ImGui::Button("Black"))
+                        {
+                            SetMarkerRange(MarkerColourPick::BlackRange());
+                            SetExtensiometerTargetColor(color);
+                            DockingApps::mainFileSystem.SaveApplicationSettings();
+                            DockingApps::console.AddLog("Extensometer: black markers (any hue, brightness 0-%d).", MarkerColourPick::kBlackMaxVal);
+                        }
+                        ImGui::SetItemTooltip("Black markers (they cannot be picked from the image: black has no colour).\n"
+                            "Use them on a light specimen: everything dark is found, also shadows,\n"
+                            "gaps and the grips. Narrow the Region of Interest\n"
+                            "and check the \"Mask (binary)\" tab.\n"
+                            "In dim light, raise \"Val Max\" in Advanced if the markers are missed.");
+
                         // Eyedropper: click a marker in the camera image (MarkerColourPick.h)
                         {
                             const int pickColors = ThemeApply::PushButtonColors(CurrentThemePalette(),
@@ -2533,12 +2591,7 @@ void AppMainWidgets::ExtensiometerWindowDraw(TabControl::TabTestDataClass* tabDa
                                     const unsigned char one[3] = { (unsigned char)h, (unsigned char)sat, (unsigned char)val };
                                     return MarkerColourPick::FromPixels(one, 1);
                                 }();
-                                g_Extensiometer.settings.h_min = picked.range.hMin;
-                                g_Extensiometer.settings.h_max = picked.range.hMax;
-                                g_Extensiometer.settings.s_min = picked.range.sMin;
-                                g_Extensiometer.settings.s_max = picked.range.sMax;
-                                g_Extensiometer.settings.v_min = picked.range.vMin;
-                                g_Extensiometer.settings.v_max = picked.range.vMax;
+                                SetMarkerRange(picked.range);
                                 SetExtensiometerTargetColor(color); // Updates the colour box and saves the settings
                                 DockingApps::mainFileSystem.SaveApplicationSettings();
                                 DockingApps::console.AddLog("Extensometer: marker colour picked (H %d, S %d, V %d); hue %d-%d%s, saturation %d-255, brightness %d-255.",
@@ -2548,8 +2601,12 @@ void AppMainWidgets::ExtensiometerWindowDraw(TabControl::TabTestDataClass* tabDa
                             }
                             else
                             {
-                                DockingApps::console.AddLog("[warning] Extensometer: the clicked point is not a marker colour (H %d, S %d, V %d: grey, white or too dark). Click the middle of a marker.",
-                                    h, sat, val);
+                                const MarkerColourPick::MarkerKind looks = MarkerColourPick::LooksLike(sat, val);
+                                DockingApps::console.AddLog("[warning] Extensometer: the clicked point is not a marker colour (H %d, S %d, V %d: %s).",
+                                    h, sat, val,
+                                    looks == MarkerColourPick::MarkerKind::White ? "white. For white markers use the \"White\" button" :
+                                    looks == MarkerColourPick::MarkerKind::Black ? "black or very dark. For black markers use the \"Black\" button" :
+                                    "grey. Click the middle of a marker");
                             }
                         }
                         // ---------------------------
