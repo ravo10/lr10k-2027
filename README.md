@@ -156,24 +156,19 @@ The program is C++20 with [Dear ImGui](https://github.com/ocornut/imgui) (dockin
 
 ## Releases and changelog
 
-**v2.1.0** (December 2026)
-- Break detection: worn grips that slip no longer end the test. A drop must last the confirm time (default 1 s); if the load rises again it is reported as a slip and the test goes on. The Automatic and Manual modes were swapped and are now fixed, the settings are saved, and the highest load is reset for each test. Tooltips say which way is more or less sensitive.
-- Smoothing now smooths the extension too, so the optical extensometer curve is less jagged (the raw data is kept).
-- Faster: no copy of the test data every frame, autosave builds its file off the GUI thread, the camera image is uploaded outside the frame lock, and closed tabs free their data.
-- A drawing of the ISO 6892-1 specimen (a0, b0, d0, L0, Lc, S0) next to the dimension inputs.
-- Toe compensation (ISO 527-1, ASTM D638): one button moves the start of the strain axis to where the straight elastic line reaches zero load, so the slack and grip slip at the start are not counted in the strains. *Follow* keeps it in step when the E-modulus limits are moved. The start of the strain axis can now also be set above the graph in the main window, not only in *Calculator* > *Filters*.
-- Notched specimens: tick *Notched specimen* in the Calculator (tension tests, dimensions at the notch). The result is the net-section strength (maximum load / area at the notch) and, with the tensile strength of an un-notched specimen, the notch strength ratio; the E-modulus, yield and elongation are left out (in the app and in Excel), because the strain gathers in the notch. Saved with the test; new tests follow the last choice.
-- A warning above the graph (and in *Calculator* > *Stress Calculation* > *E-Modulus*) when a test was too fast for a trusted E-modulus: fewer than 10 samples between the E-modulus limits. It suggests a lower test speed for the next test. Before a test starts at more than 5 mm/min, *Start Test* asks first: *Start at 5 mm/min*, *Start at* the chosen speed (fine for the strength), or *Cancel* (*Don't ask again this session*). The crosshead speed is now 5 mm/min by default (was 30; a speed already saved in the settings is kept).
-- Automatic E-modulus limits on fast tests: when few samples lie on the straight part (a stiff metal pulled fast), wider windows are tried instead of placing nothing, and the console warns that the E-modulus is rough.
-- Calculator: the global and local values side by side, a window sized to the text, shorter inputs and centred tabs.
-- Help: a new section *Test conditions* that explains the test speed and a trusted E-modulus, crosshead extension or extensometer, toe compensation, notched specimens, and materials without a clear yield. The marker distance there is now 50 mm.
-- Extensometer placement guide: the markers are now 50 mm apart (was 60 mm), about 5 mm inside each end of the printed specimen's 60 mm parallel length, where the stress is even. The files are `tensile-tester-extensiometer-placement-guide-v2.zip` in the [extensometer-tracking-marker-2.0 release](https://github.com/ravo10/lr10k-2027/releases/tag/extensometer-tracking-marker-2.0); type L0 = 50 mm, or the distance you measure. The [marker guide](docs/extensometer-markers.md) and the video plans say 50 mm.
-- Extensometer: *White* and *Black* buttons under the marker colour, for white or black markers (they cannot be picked from the image, having no colour). The sub-pixel centre then weights the pixels by whiteness or darkness.
-- Fixed: when the extensometer lost the markers during a test (a specimen that shattered), the app froze: it tried to pause the test and reopened the message every frame, at the mouse, and a click anywhere closed it again. Now the test is paused once, and a message in the middle of the screen asks once: *End test* or *Keep paused*. The video is recorded for 3 s after the pause and then not until the test continues. A frame with many blobs (fragments) no longer slows the camera.
-- Fixed: extensometer videos played too fast when the camera gave fewer frames than it reported (a webcam giving 7 frames per second played about 4 times too fast). The video now uses the measured frame rate and keeps real time.
-- Regression tests on real lab tests: two notched aluminium specimens (tests/data) and the FDM PLA example.
-- An example test in the marker guide: an FDM 3D-printed PLA specimen, with photos, the saved test, the Excel report and the videos.
+**v2.1.0** (3 December 2026, [installer-media-2.1](https://github.com/ravo10/lr10k-2027/releases/tag/installer-media-2.1))
+- Test speed and a trusted E-modulus: the crosshead speed is 5 mm/min by default (was 30; a saved speed is kept). Above 5 mm/min, *Start Test* asks first: start at 5 mm/min, start anyway, or cancel. After a test with fewer than 10 samples between the E-modulus limits, a warning suggests a lower speed for the next test.
+- Notched specimens: tick *Notched specimen* in the Calculator (dimensions at the notch). The result is the net-section strength and, with the strength of an un-notched specimen, the notch strength ratio; the E-modulus, yield and elongation are left out, in the app and in Excel.
+- Toe compensation (ISO 527-1, ASTM D638): one button moves the start of the strain axis to where the elastic line reaches zero load; *Follow* keeps it in step with the E-modulus limits. The strain start can also be set above the graph.
+- Automatic E-modulus limits on fast tests: a stiff metal pulled fast now gets limits too, with a console warning that the E-modulus is rough.
+- Break detection: grips that slip no longer end the test (a drop must last the confirm time, default 1 s); the Automatic and Manual modes were swapped and are fixed, and the settings are saved.
+- Extensometer: *White* and *Black* buttons for white or black markers; markers 50 mm apart with the new placement guide ([extensometer-tracking-marker-2.0](https://github.com/ravo10/lr10k-2027/releases/tag/extensometer-tracking-marker-2.0)).
+- Help: a *Test conditions* section (test speed and the E-modulus, crosshead or extensometer, toe compensation, notched specimens, materials without a clear yield).
+- Smoothing also smooths the extension; a drawing of the ISO 6892-1 specimen next to the dimensions; a narrower Calculator window; faster drawing and autosave.
+- Fixed: the app froze when the extensometer lost the markers during a test (a specimen that shattered). Now the test is paused once and one message asks: *End test* or *Keep paused*. While paused, the video stops after 3 s.
+- Fixed: extensometer videos played too fast when the camera gave fewer frames than it reported (about 4 times too fast at 7 frames per second). They now keep real time.
 - Fixed: the 50 N blocker stopping the motor on and off when the crosshead was pushed by hand.
+- Docs and tests: an example test on an FDM 3D-printed PLA specimen in the [marker guide](docs/extensometer-markers.md#example-an-fdm-3d-printed-pla-specimen) (photos, the saved test, the Excel report, the videos); regression tests on the PLA test and two notched aluminium tests.
 
 **v2.0.0** (November 2026)
 - Automatic E-modulus limits, yield strength (Rp0.2) and proportional limit (Rp0.01).
