@@ -3653,8 +3653,8 @@ void AppMainWidgets::PlotWindowDraw(TabControl::TabTestDataClass* tabData)
         DockingApps::calculator.DrawStrainStart(tabData, true);
     }
 
-    // Too fast for a trusted E-modulus: a tip while the test runs, and a warning with a lower speed when it ended
-    DockingApps::calculator.DrawStartSpeedTip(tabData);
+    // Too fast for a trusted E-modulus: a warning with a lower speed when the test ended (asked before it starts:
+    // LR10KControlSystem::DrawStartSpeedQuestion)
     DockingApps::calculator.DrawSpeedAdvice(tabData, true);
 
     ImGui::Spacing();
@@ -4362,6 +4362,7 @@ void AppMainWidgets::ControlTestingCycleWindowDraw(TabControl::TabTestDataClass*
     }
 
     mainGUIGlobals::popUp_DimensionsNotAdded();
+    LR10KControlSystem::DrawStartSpeedQuestion();
     ImGui::EndDisabled();
 
     // When ending a test
@@ -4562,6 +4563,7 @@ void AppMainWidgets::ControlNavigationWindowDraw(TabControl::TabTestDataClass* t
     }
 
     mainGUIGlobals::popUp_DimensionsNotAdded();
+    LR10KControlSystem::DrawStartSpeedQuestion();
 
     // -------------------------------------------------------------------------
     // ------------------------------- Key Press -------------------------------

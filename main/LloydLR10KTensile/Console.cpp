@@ -237,6 +237,7 @@ void AppConsole::Draw(TabControl::TabTestDataClass* tabData, const char* title, 
     }
 
     mainGUIGlobals::popUp_DimensionsNotAdded();
+    LR10KControlSystem::DrawStartSpeedQuestion();
 
     // Auto-focus on window apparition
     ImGui::SetItemDefaultFocus();
@@ -300,7 +301,7 @@ void AppConsole::ExecCommand(TabControl::TabTestDataClass* tabData, const char* 
         {
             if (LR10KControlSystem::StartTest(tabData))
                 AddLog("[testing] Starting test!");
-            else
+            else if (!LR10KControlSystem::StartSpeedQuestionPending())
                 AddLog("[error] Could not start test...");
         }
         else if (Stricmp(command_line, "END") == 0)

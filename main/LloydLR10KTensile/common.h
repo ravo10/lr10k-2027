@@ -487,9 +487,11 @@ inline ImGui::FileBrowser fileBrowserSaveVideoRecordingExt = ImGui::FileBrowser(
 **/
 namespace defaultValuesGUI {
     //! \details Used for the setting the settings on the control panel (settings panel)
-    inline float speedAndPlot[3]{ 30.0f, 100.0f, 0.0f };             //!< mm (this is later calculated auto. from "testing_speedAndPlotMaxValuesActual")
+    //! The test speed is 5 mm/min by default (was 30): fast speeds leave few samples on the elastic part, so the
+    //! E-modulus is not trusted (TestCalc::AdviseSpeed). New settings files only: a saved speed is kept.
+    inline float speedAndPlot[3]{ 5.0f, 100.0f, 0.0f };              //!< mm (this is later calculated auto. from "testing_speedAndPlotMaxValuesActual")
     //! \details Used for the setting the settings on the control panel (settings panel)
-    inline const float speedAndPlotGUI[3]{ 6.0f, 20.0f, 0.0f };      //!< percentage (this is what is displayed in the sliders) (this is what sets the values)
+    inline const float speedAndPlotGUI[3]{ 1.0f, 20.0f, 0.0f };      //!< percentage of the maximum (500 mm/min): 5 mm/min (this is what is displayed in the sliders) (this is what sets the values)
 
     //! \details Used for controlling the view area of the plot graph
     inline const float loadAxis{ 1000.0f };      //!< Newton
@@ -665,7 +667,7 @@ namespace LR10KAppGlobals {
     inline bool useGlobalValuesOnNewTests = false;
     //! \note Notched specimens: the last choice, used for new tests (saved in the settings)
     inline bool notchedSpecimen = false;
-    //! \note "Don't show again this session" for the test speed tip at Start Test (not saved)
+    //! \note "Don't ask again this session" for the test speed question at Start Test (not saved)
     inline bool hideStartSpeedTip = false;
 
     //! \note Calculator: For Nominal Stress
@@ -766,7 +768,7 @@ namespace TabControl {
         double smoothStrength = 0.0;            //!< The un-notched tensile strength of the material (stress unit), for the notch strength ratio; 0 = not given. Saved.
         TestCalc::NotchResults notchResults;    //!< Calculated with the other results (not saved)
         TestCalc::SpeedAdvice speedAdvice;      //!< Too fast for a trusted E-modulus? Calculated with the other results (not saved)
-        bool showStartSpeedTip = false;         //!< The speed tip while this test runs (set at Start Test; not saved)
+        float startSpeedAccepted = -1.0f;       //!< The speed (mm/min) "Start anyway" was chosen for at Start Test: not asked again for it (not saved)
         //! Notched applies to tension tests only.
         bool IsNotched() const { return notched && tension; }
 
@@ -1058,7 +1060,13 @@ namespace LR10KControlSystem {
     bool    StartReconnect();
 
     bool    SetZeroPoint(TabControl::TabTestDataClass* tabData = nullptr);
-    bool    StartTest(TabControl::TabTestDataClass* tabData);
+    //! \param speedChecked - true: the question about a fast test speed was answered (DrawStartSpeedQuestion)
+    bool    StartTest(TabControl::TabTestDataClass* tabData, bool speedChecked = false);
+    //! Before a test starts at a speed too fast for a trusted E-modulus: start at 5 mm/min, start anyway, or cancel.
+    //! Drawn next to mainGUIGlobals::popUp_DimensionsNotAdded() (where StartTest can open it).
+    void    DrawStartSpeedQuestion();
+    //! True while that question waits for an answer (the test is not started yet, which is not an error)
+    bool    StartSpeedQuestionPending();
     bool    EndTest(TabControl::TabTestDataClass* tabData);
     //! The specimen dimensions a test on this tab would start with (its own values if entered, else the global ones).
     TestCalc::Specimen SpecimenForNextTest(const TabControl::TabTestDataClass* tabData);
@@ -1139,11 +1147,6 @@ struct AppCalculator
         @param  compact - One line (above the graph); otherwise wrapped, with the reason (calculator).
     **/
     void DrawSpeedAdvice(TabControl::TabTestDataClass* tabData, bool compact);
-    /**
-        @brief  While a test runs: a tip that its speed is fast for a trusted E-modulus (set at Start Test, above
-                TestCalc::kModulusSpeedTipAboveMmPerMin). Hide, or don't show again this session.
-    **/
-    void DrawStartSpeedTip(TabControl::TabTestDataClass* tabData);
     /**
         @brief  Places the E-modulus limits, the yield strength (Rp0.2) and the proportional limit (Rp0.01) on the
                 drawn curve (AutoPoints.h).

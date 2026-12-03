@@ -539,7 +539,103 @@ static void StartExtensometerRecording(TabControl::TabTestDataClass* tabData)
     @brief  Start a tensile test.
     @retval  -
 **/
-bool LR10KControlSystem::StartTest(TabControl::TabTestDataClass* tabData)
+namespace {
+    const char* const kPopUpStartSpeed = "Test speed and the E-modulus";
+    TabControl::TabTestDataClass* g_startSpeedQuestionTab = nullptr; //!< The tab whose Start Test is asked about
+    // Opened where it is drawn, not in StartTest: a popup's id depends on the window it is opened from, and Start
+    // Test is also pressed inside other popups (e.g. "I know, start anyway" in the dimensions warning)
+    bool g_openStartSpeedQuestion = false;
+
+    //! Ask before starting? A speed above TestCalc::kModulusSpeedTipAboveMmPerMin, not for notched specimens (no
+    //! E-modulus), not again after "Start anyway" at the same speed, and not after "Don't ask again this session".
+    bool AskAboutStartSpeed(const TabControl::TabTestDataClass* tabData)
+    {
+        const float speed = LR10KAppGlobals::testing_speedAndPlotActual[0];
+        return !LR10KAppGlobals::hideStartSpeedTip && !tabData->IsNotched() && TestCalc::ShowModulusSpeedTip(speed)
+            && tabData->startSpeedAccepted != speed;
+    }
+}
+
+bool LR10KControlSystem::StartSpeedQuestionPending() { return g_startSpeedQuestionTab != nullptr; }
+
+void LR10KControlSystem::DrawStartSpeedQuestion()
+{
+    if (g_openStartSpeedQuestion && !ImGui::IsPopupOpen(kPopUpStartSpeed))
+    {
+        ImGui::OpenPopup(kPopUpStartSpeed);
+        g_openStartSpeedQuestion = false;
+    }
+    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    if (!ImGui::BeginPopupModal(kPopUpStartSpeed, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        return;
+
+    TabControl::TabTestDataClass* tabData = g_startSpeedQuestionTab;
+    // The tab is gone, or its test started or ended some other way: nothing to ask
+    bool stillValid = false;
+    for (TabControl::TabTestDataClass* tab : TabControl::allTabTestData)
+        stillValid |= tab == tabData;
+    if (!stillValid || tabData->test_unfinished_test_started || tabData->test_finished)
+    {
+        g_startSpeedQuestionTab = nullptr;
+        ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+        return;
+    }
+
+    // The speeds are stored in mm/min; shown in the current unit
+    const double toUnit = LR10KAppGlobals::GetUnitOption<double>(8);
+    const char* unit = LR10KAppGlobals::GetUnitOption<const char*>(2);
+    const float speed = LR10KAppGlobals::testing_speedAndPlotActual[0];
+    const float advised = (float)TestCalc::kModulusSpeedTipAboveMmPerMin;
+
+    ImGui::Text("The crosshead speed is %.1f %s.", speed * toUnit, unit);
+    ImGui::Spacing();
+    ImGui::TextUnformatted("That is fine for the strength (UTS), but too fast for a trusted E-modulus: the machine\n"
+                           "sends about 10 samples per second, so the straight (elastic) part of the curve gets only\n"
+                           "a few of them, most of all with stiff materials.");
+    ImGui::Spacing();
+    ImGui::Text("The standards measure the E-modulus at about %.2g %s (ISO 527-1, ISO 6892-1).\n"
+                "%.2g %s or less gives enough samples here.", 1.0 * toUnit, unit, advised * toUnit, unit);
+    ImGui::Spacing();
+    ImGui::Separator();
+
+    const float width = ImGui::GetFontSize() * 11.0f;
+    char label[64];
+    snprintf(label, sizeof(label), "Start at %.2g %s", advised * toUnit, unit);
+    if (ImGui::Button(label, ImVec2(width, 0)))
+    {
+        // The new speed for this and the next tests (as if set on the slider)
+        LR10KAppGlobals::testing_speedAndPlotActual[0] = advised;
+        LR10KAppGlobals::testing_speedAndPlotGUI[0] = advised / LR10KAppGlobals::testing_speedAndPlotMaxValuesActual[0] * 100.0f;
+        tabData->settings_speedAndPlot[0] = advised;
+        DockingApps::mainFileSystem.SaveApplicationSettings();
+        DockingApps::console.AddLog("Crosshead speed set to %.1f mm/min for a trusted E-modulus.", advised);
+        g_startSpeedQuestionTab = nullptr;
+        ImGui::CloseCurrentPopup();
+        StartTest(tabData, true);
+    }
+    ImGui::SetItemDefaultFocus();
+    ImGui::SameLine();
+    snprintf(label, sizeof(label), "Start at %.1f %s", speed * toUnit, unit);
+    if (ImGui::Button(label, ImVec2(width, 0)))
+    {
+        tabData->startSpeedAccepted = speed; // Not asked again for this speed on this tab (e.g. after choosing the folder)
+        g_startSpeedQuestionTab = nullptr;
+        ImGui::CloseCurrentPopup();
+        StartTest(tabData, true);
+    }
+    ImGui::SetItemTooltip("For the strength only, or when the E-modulus does not matter.");
+    ImGui::SameLine();
+    if (ImGui::Button("Cancel", ImVec2(ImGui::GetFontSize() * 6.0f, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape))
+    {
+        g_startSpeedQuestionTab = nullptr;
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::Checkbox("Don't ask again this session", &LR10KAppGlobals::hideStartSpeedTip);
+    ImGui::EndPopup();
+}
+
+bool LR10KControlSystem::StartTest(TabControl::TabTestDataClass* tabData, bool speedChecked)
 {
     auto executeTest = [tabData]() {
         if ((LR10KAppGlobals::MachineStatus().IsMachineConnected() || mainGUIGlobals::useDemoMode) && !tabData->test_finished && !tabData->test_unfinished_test_started && !tabData->test_running_test)
@@ -574,10 +670,8 @@ bool LR10KControlSystem::StartTest(TabControl::TabTestDataClass* tabData)
 
             tabData->breakDetector.Reset(); // A new test: the highest load of an earlier test is forgotten
 
-            // A tip when the speed is fast for a trusted E-modulus (the test starts anyway; see DrawStartSpeedTip)
-            tabData->showStartSpeedTip = !LR10KAppGlobals::hideStartSpeedTip && !tabData->IsNotched()
-                && TestCalc::ShowModulusSpeedTip(LR10KAppGlobals::testing_speedAndPlotActual[0]);
-            if (tabData->showStartSpeedTip)
+            // Started faster than a trusted E-modulus allows (asked before: DrawStartSpeedQuestion)
+            if (!tabData->IsNotched() && TestCalc::ShowModulusSpeedTip(LR10KAppGlobals::testing_speedAndPlotActual[0]))
                 DockingApps::console.AddLog("Tip: %.1f mm/min is fine for the strength, but fast for a trusted E-modulus (the standards use about 1 mm/min).",
                     LR10KAppGlobals::testing_speedAndPlotActual[0]);
             tabData->test_running_test = true;
@@ -614,6 +708,16 @@ bool LR10KControlSystem::StartTest(TabControl::TabTestDataClass* tabData)
     if (userHasNotAddedDimensions)
     {
         ImGui::OpenPopup(mainGUIGlobals::popUpID_DimensionsNotAdded);
+        return false;
+    }
+
+    // Too fast for a trusted E-modulus: ask first (start at 5 mm/min, start anyway, or cancel)
+    if (!speedChecked && !tabData->test_finished && !tabData->test_unfinished_test_started && AskAboutStartSpeed(tabData))
+    {
+        g_startSpeedQuestionTab = tabData;
+        g_openStartSpeedQuestion = true;
+        DockingApps::console.AddLog("Start Test: the crosshead speed (%.1f mm/min) is fast for a trusted E-modulus: see the question.",
+            LR10KAppGlobals::testing_speedAndPlotActual[0]);
         return false;
     }
 
