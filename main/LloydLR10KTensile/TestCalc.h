@@ -205,6 +205,15 @@ namespace TestCalc
         double suggestedSpeed = 0.0; //!< A round speed that gives about `wantedSamples` (same unit as the test speed)
     };
 
+    /**
+        @brief  The tip at Start Test: above this crosshead speed (mm/min) the E-modulus is likely not to be trusted.
+        @details The standards measure the modulus at about 1 mm/min (ISO 527-1 for plastics; ISO 6892-1 for metals,
+                 0.00025 /s, about 1 mm/min on a 60 mm parallel length). The software cannot know the material at
+                 the start, so this is only a tip; AdviseSpeed() checks the finished test.
+    **/
+    constexpr double kModulusSpeedTipAboveMmPerMin = 5.0;
+    inline bool ShowModulusSpeedTip(double speedMmPerMin) { return speedMmPerMin > kModulusSpeedTipAboveMmPerMin; }
+
     //! The largest of 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50 ... that is not above `value` (0.1 at least).
     inline double RoundSpeedDown(double value)
     {

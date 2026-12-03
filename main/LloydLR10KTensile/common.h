@@ -665,6 +665,8 @@ namespace LR10KAppGlobals {
     inline bool useGlobalValuesOnNewTests = false;
     //! \note Notched specimens: the last choice, used for new tests (saved in the settings)
     inline bool notchedSpecimen = false;
+    //! \note "Don't show again this session" for the test speed tip at Start Test (not saved)
+    inline bool hideStartSpeedTip = false;
 
     //! \note Calculator: For Nominal Stress
     double CalcSigma_e(double f, double a_0);
@@ -764,6 +766,7 @@ namespace TabControl {
         double smoothStrength = 0.0;            //!< The un-notched tensile strength of the material (stress unit), for the notch strength ratio; 0 = not given. Saved.
         TestCalc::NotchResults notchResults;    //!< Calculated with the other results (not saved)
         TestCalc::SpeedAdvice speedAdvice;      //!< Too fast for a trusted E-modulus? Calculated with the other results (not saved)
+        bool showStartSpeedTip = false;         //!< The speed tip while this test runs (set at Start Test; not saved)
         //! Notched applies to tension tests only.
         bool IsNotched() const { return notched && tension; }
 
@@ -1136,6 +1139,11 @@ struct AppCalculator
         @param  compact - One line (above the graph); otherwise wrapped, with the reason (calculator).
     **/
     void DrawSpeedAdvice(TabControl::TabTestDataClass* tabData, bool compact);
+    /**
+        @brief  While a test runs: a tip that its speed is fast for a trusted E-modulus (set at Start Test, above
+                TestCalc::kModulusSpeedTipAboveMmPerMin). Hide, or don't show again this session.
+    **/
+    void DrawStartSpeedTip(TabControl::TabTestDataClass* tabData);
     /**
         @brief  Places the E-modulus limits, the yield strength (Rp0.2) and the proportional limit (Rp0.01) on the
                 drawn curve (AutoPoints.h).

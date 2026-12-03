@@ -365,6 +365,10 @@ static void test_speed_advice()
     CHECK(!TestCalc::AdviseSpeed(slow, {}, 5.0).tooFast);
     CHECK(!TestCalc::AdviseSpeed({}, onSamples, 5.0).tooFast);
 
+    // The tip at Start Test: above 5 mm/min
+    CHECK(TestCalc::ShowModulusSpeedTip(40.0) && TestCalc::ShowModulusSpeedTip(5.1));
+    CHECK(!TestCalc::ShowModulusSpeedTip(5.0) && !TestCalc::ShowModulusSpeedTip(1.0));
+
     CHECK(TestCalc::RoundSpeedDown(4.0) == 2.0);
     CHECK(TestCalc::RoundSpeedDown(7.5) == 5.0);
     CHECK(TestCalc::RoundSpeedDown(10.0) == 10.0);

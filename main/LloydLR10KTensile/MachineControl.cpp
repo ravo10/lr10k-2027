@@ -573,6 +573,13 @@ bool LR10KControlSystem::StartTest(TabControl::TabTestDataClass* tabData)
                 LR10KAppGlobals::GetUnitOption<const char*>(0));
 
             tabData->breakDetector.Reset(); // A new test: the highest load of an earlier test is forgotten
+
+            // A tip when the speed is fast for a trusted E-modulus (the test starts anyway; see DrawStartSpeedTip)
+            tabData->showStartSpeedTip = !LR10KAppGlobals::hideStartSpeedTip && !tabData->IsNotched()
+                && TestCalc::ShowModulusSpeedTip(LR10KAppGlobals::testing_speedAndPlotActual[0]);
+            if (tabData->showStartSpeedTip)
+                DockingApps::console.AddLog("Tip: %.1f mm/min is fine for the strength, but fast for a trusted E-modulus (the standards use about 1 mm/min).",
+                    LR10KAppGlobals::testing_speedAndPlotActual[0]);
             tabData->test_running_test = true;
             tabData->test_unfinished_test_started = true;
 

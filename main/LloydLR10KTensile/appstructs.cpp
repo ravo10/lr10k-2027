@@ -3539,7 +3539,8 @@ void AppMainWidgets::PlotWindowDraw(TabControl::TabTestDataClass* tabData)
         DockingApps::calculator.DrawStrainStart(tabData, true);
     }
 
-    // Too fast for a trusted E-modulus: a warning with a lower speed for the next test
+    // Too fast for a trusted E-modulus: a tip while the test runs, and a warning with a lower speed when it ended
+    DockingApps::calculator.DrawStartSpeedTip(tabData);
     DockingApps::calculator.DrawSpeedAdvice(tabData, true);
 
     ImGui::Spacing();

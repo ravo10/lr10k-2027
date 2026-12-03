@@ -454,6 +454,30 @@ void AppCalculator::DrawSpeedAdvice(TabControl::TabTestDataClass* tabData, bool 
         ImGui::SetItemTooltip("The E-modulus (and the yield point on its line) rests on too few samples. More in\nCalculator > Stress Calculation > E-Modulus. Moving the E-modulus limits further apart can help a little.");
 }
 
+void AppCalculator::DrawStartSpeedTip(TabControl::TabTestDataClass* tabData)
+{
+    if (tabData == nullptr || !tabData->showStartSpeedTip || !tabData->test_unfinished_test_started || LR10KAppGlobals::hideStartSpeedTip)
+        return;
+
+    // The speeds are stored in mm/min; shown in the current unit
+    const double toUnit = LR10KAppGlobals::GetUnitOption<double>(8);
+    const char* speedUnit = LR10KAppGlobals::GetUnitOption<const char*>(2);
+    ImGui::PushID("StartSpeedTip");
+    ImGui::PushStyleColor(ImGuiCol_Text, ThemeApply::Col(CurrentThemePalette().textWarning));
+    ImGui::TextWrapped("Tip: %.1f %s is fine for the strength (UTS), but fast for a trusted E-modulus. The standards measure "
+        "the E-modulus at about %.2g %s (ISO 527-1, ISO 6892-1), at least until past the yield point; stiff metals need it most.",
+        (double)LR10KAppGlobals::testing_speedAndPlotActual[0] * toUnit, speedUnit, 1.0 * toUnit, speedUnit); // The speed sent at Start Test
+    ImGui::PopStyleColor();
+    ImGui::SetItemTooltip("The machine sends about 10 samples per second. A stiff material passes the straight (elastic) part\n"
+                          "of the curve in a fraction of a second at higher speeds, so the E-modulus rests on a few samples.\n"
+                          "When the test ends, a warning shows if it really had too few.");
+    if (ImGui::SmallButton("Hide"))
+        tabData->showStartSpeedTip = false;
+    ImGui::SameLine();
+    ImGui::Checkbox("Don't show again this session", &LR10KAppGlobals::hideStartSpeedTip);
+    ImGui::PopID();
+}
+
 void AppCalculator::DrawNotchedResults(TabControl::TabTestDataClass* tabData)
 {
     if (tabData == nullptr)
