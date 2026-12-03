@@ -1440,6 +1440,10 @@ void ExtensiometerWorkerThread()
     // Markers lost: the test is paused only when they stay lost this long. (A single frame without exactly two
     // markers, e.g. a reflection or a flicker, used to pause the test at once.)
     constexpr double kLostMarkersPauseAfterS = 0.5;
+    // Recording during a pause: this long after the test was paused, then no frames until it continues
+    constexpr double kRecordAfterPauseS = 3.0;
+    bool testWasRunning = false;
+    auto pausedSince = std::chrono::steady_clock::now();
     bool markersMissing = false;
     auto markersMissingSince = std::chrono::steady_clock::now();
 
@@ -1516,6 +1520,13 @@ void ExtensiometerWorkerThread()
 
         // --- 1. RECORDING: open/close the files, raw video ---
         const bool recording = g_Extensiometer.is_recording;
+        // While the test is paused, frames are written for a few seconds more (a break that paused the test is
+        // in the video), then not until the test continues. (The video used to go on for the whole pause.)
+        const bool testRunningNow = g_Extensiometer.test_running;
+        if (testWasRunning && !testRunningNow)
+            pausedSince = frameTime;
+        testWasRunning = testRunningNow;
+        const bool writeFrames = recording && (testRunningNow || std::chrono::duration<double>(frameTime - pausedSince).count() < kRecordAfterPauseS);
         if (!recording)
         {
             if (g_Extensiometer.video_writer_raw.isOpened()) g_Extensiometer.video_writer_raw.release();
@@ -1543,7 +1554,7 @@ void ExtensiometerWorkerThread()
                 recordingStart = frameTime;
             }
 
-            if (g_Extensiometer.video_writer_raw.isOpened())
+            if (writeFrames && g_Extensiometer.video_writer_raw.isOpened())
             {
                 // The time stamp goes on a copy. It used to be drawn into the frame before the markers were
                 // searched: the black box (bottom 25 px, x 5..360) hid a marker low in the image while recording.
@@ -1566,7 +1577,8 @@ void ExtensiometerWorkerThread()
                     cv::FONT_HERSHEY_SIMPLEX, 0.45, cv::Scalar(255, 255, 255), 1, cv::LINE_AA);
                 g_Extensiometer.video_writer_raw.write(frame_recorded);
             }
-            g_Extensiometer.recording_frame_count++;
+            if (writeFrames)
+                g_Extensiometer.recording_frame_count++;
         }
 
         // --- 2. PREPARE DISPLAY FRAME & DIMMING (working size) ---
@@ -1642,6 +1654,13 @@ void ExtensiometerWorkerThread()
             centreOptions.hMin = g_Extensiometer.settings.h_min;
             centreOptions.hMax = g_Extensiometer.settings.h_max;
 
+            // Many blobs (a specimen that shattered, or a mask that finds the background): no valid frame anyway
+            // (exactly two markers are needed), so the plain centres only: the sub-pixel centre of hundreds of
+            // blobs per frame made the camera thread, and the whole app, slow.
+            constexpr int kMaxSubPixelBlobs = 12;
+            const bool subPixel = std::count_if(contours.begin(), contours.end(),
+                [](const std::vector<cv::Point>& c) { return cv::contourArea(c) > 50; }) <= kMaxSubPixelBlobs;
+
             for (const auto& c : contours) {
                 if (cv::contourArea(c) > 50) {
                     // Sub-pixel centre from the colour image, at full resolution (ExtensometerCentroid.h): each pixel
@@ -1652,7 +1671,7 @@ void ExtensiometerWorkerThread()
                     const int pad = 3; // The rectangle's border must be background
                     const CameraResolution::Rect area = CameraResolution::ToFullResolution(
                         CameraResolution::Rect{ box.x + margin, box.y, box.width, box.height }, scale, pad, frame.cols, frame.rows);
-                    if (area.width >= 3 && area.height >= 3)
+                    if (subPixel && area.width >= 3 && area.height >= 3)
                     {
                         const cv::Rect search(area.x, area.y, area.width, area.height);
                         cv::Mat patch, patchHsv;
@@ -1761,7 +1780,7 @@ void ExtensiometerWorkerThread()
         }
 
         // --- OVERLAY VIDEO ---
-        if (recording && g_Extensiometer.video_writer_overlay.isOpened())
+        if (writeFrames && g_Extensiometer.video_writer_overlay.isOpened())
             g_Extensiometer.video_writer_overlay.write(frame_display);
 
         // =========================================================
@@ -1869,30 +1888,55 @@ void AppMainWidgets::ExtensiometerWindowDraw(TabControl::TabTestDataClass* tabDa
     // =============================================
     // Popups
 
-    if (g_Extensiometer.lostMarkerDetectedlost_tracking)
+    // Markers lost while a test runs (set by the camera thread after 0.5 s): pause that test ONCE and ask once.
+    // (It used to send "pause" and reopen a non-modal popup every frame the popup was not open: a click anywhere
+    // closed it, it opened again at the mouse, the console filled with "Could not pause test", and a held button
+    // such as Fast up could miss its release. The flag is taken here, and the camera thread only sets it again
+    // while the test runs, so after Continue Test with the markers still lost it pauses and asks once more.)
     {
-        // Show a message
-		if (!ImGui::IsPopupOpen(mainGUIGlobals::popUpID_ExtensiometerLostMarkerUnderTest))
+        static bool askAboutLostMarkers = false;
+        const int testIndex = TabControl::aTestIsStartedOnTabIndexId;
+        TabControl::TabTestDataClass* testTab = (testIndex >= 0 && testIndex < (int)TabControl::allTabTestData.size()) ? TabControl::allTabTestData[testIndex] : nullptr;
+        const bool testStarted = testTab != nullptr && testTab->test_unfinished_test_started && !testTab->test_finished;
+
+        if (g_Extensiometer.lostMarkerDetectedlost_tracking.exchange(false) && testStarted && testTab->test_running_test)
         {
-            DockingApps::console.ExecCommand(tabData, "pause");
+            if (LR10KControlSystem::PauseTest(testTab))
+                DockingApps::console.AddLog("[warning] The extensometer lost the two markers: the test is paused.");
+            askAboutLostMarkers = true;
+        }
+        if (askAboutLostMarkers && !ImGui::IsPopupOpen(mainGUIGlobals::popUpID_ExtensiometerLostMarkerUnderTest))
+        {
             ImGui::OpenPopup(mainGUIGlobals::popUpID_ExtensiometerLostMarkerUnderTest);
+            askAboutLostMarkers = false;
+        }
+
+        ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+        if (ImGui::BeginPopupModal(mainGUIGlobals::popUpID_ExtensiometerLostMarkerUnderTest, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            ImGui::Text("The test is paused: the extensometer lost the two markers.");
+            ImGui::Spacing();
+            ImGui::BulletText("If the specimen broke (very sudden breaks can make the markers vanish\nbefore the load drops), end the test.");
+            ImGui::BulletText("Otherwise open the extensometer view, get both markers tracked again,\nand continue the test (Continue Test, F7).");
+            ImGui::Spacing();
+
+            if (ImGui::Button("End test", ImVec2(ImGui::GetFontSize() * 8.0f, 0)) && testStarted)
+            {
+                LR10KControlSystem::EndTest(testTab);
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::SetItemTooltip("Hotkey: F8");
+            ImGui::SameLine();
+            if (ImGui::Button("Keep paused", ImVec2(ImGui::GetFontSize() * 8.0f, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape))
+                ImGui::CloseCurrentPopup();
+            ImGui::SetItemDefaultFocus();
+
+            // Ended or continued some other way (F8 / F7): nothing left to ask
+            if (!testStarted || testTab->test_running_test)
+                ImGui::CloseCurrentPopup();
+            ImGui::EndPopup();
         }
     }
-
-	if (ImGui::BeginPopup(mainGUIGlobals::popUpID_ExtensiometerLostMarkerUnderTest))
-	{
-		ImGui::Text("The test got paused! Lost tracking of the two markers on the test piece...");
-		ImGui::Text("Open the extensometer view to check if the tracking of\n the two markers can be regained.");
-
-		if (ImGui::Button("Abort", ImVec2(120, 0)))
-		{
-			ImGui::CloseCurrentPopup();
-			g_Extensiometer.lostMarkerDetectedlost_tracking = false;
-		}
-		ImGui::SetItemDefaultFocus();
-
-		ImGui::EndPopup();
-	}
 
     // =============================================
 
