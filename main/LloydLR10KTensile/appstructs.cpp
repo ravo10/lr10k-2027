@@ -4706,7 +4706,7 @@ void AppMainWidgets::DocumentationWindowDraw(bool* p_open)
             "(thickness and width, or diameter, and the gauge length L0), units and the load limit. Then press \"Apply to LR 10K\".");
         Step(3, "Clamp the specimen.", "Move the crosshead with Up/Down (F2/F3, hold F4 for fast) until the specimen sits in the grips "
             "without load. Press \"Set zero point\" (F6). Choose where results are saved: File > Specify Storage Folder.");
-        Step(4, "Optical extensometer (optional).", "Put two round Ø5 mm green (#00FF00) markers 60 mm apart on the specimen (see Extensometer markers in Tips). "
+        Step(4, "Optical extensometer (optional).", "Put two round Ø5 mm green (#00FF00) markers 50 mm apart on the specimen (see Extensometer markers in Tips). "
             "View > Extensometer, switch the camera on, press \"Pick from image\" and click the middle of a marker, choose the resolution, "
             "type the measured distance between the markers as L0, and check that Tracking shows 2 markers. "
             "\"Set zero point\" also zeroes the optical extension. Record > Record tests saves a video of each test.");
@@ -4791,18 +4791,65 @@ void AppMainWidgets::DocumentationWindowDraw(bool* p_open)
              "\"Update finished test\" applies a new value to a finished test.");
         Item("What the graph shows (zoom, smoothing, graph type) is what goes into the Excel book: adjust it before saving.");
         ImGui::SeparatorText("Optical extensometer");
-        Item("Markers: two round dots, Ø5 mm, bright green (#00FF00) matt paper, glued flat, 60 mm apart (L0 = 60 mm). "
+        Item("Markers: two round dots, Ø5 mm, bright green (#00FF00) matt paper, glued flat, 50 mm apart (L0 = 50 mm, or the distance you measure). "
              "The laser-cut sheet (FlexiDESIGNER .fs / .dxf, Ø6 mm circles on printed A4), the laser settings, a 3D-printed placement guide "
              "and 3D-printable specimens are in the \"extensometer-tracking-marker\" release on GitHub; see docs/extensometer-markers.md.");
         Item("Even light without reflections matters most. The Mask (binary) and Side by side tabs show what is found as a marker.");
-        Item("Marker colour: \"Pick from image\" (Color Segmentation), then click the middle of a marker in the camera image. Any colour works, also red.");
+        Item("Marker colour: \"Pick from image\" (Color Segmentation), then click the middle of a marker in the camera image. Any colour works, also red. "
+             "White or black markers cannot be picked (no colour): use the White or Black button.");
         Item("Higher resolution gives finer strain; if the frames per second drop a lot, choose a lower one.");
         Item("Smoothing (default 0.25 s): more is calmer but lags the load. Dead-band (default 0.05 px): keep it about 1-2 times the measured noise shown under it.");
         Item("Measured noise (under Dead-band): how much the marker distance jumps from frame to frame while nothing moves. "
              "Below 0.05 px is good. Higher: move the camera closer so L0 spans more pixels, use more light (less image noise), "
              "or a lower resolution with a higher frame rate. \"Whole-pixel centres in N % of frames\" means a marker is partly hidden "
              "(by a grip or its shadow) or touches the edge of the region of interest.");
-        Item("If the markers are lost for half a second during a test, the test is paused.");
+        Item("If the markers are lost for half a second during a test, the test is paused and a message asks: \"End test\" "
+             "(the specimen broke) or \"Keep paused\" (find the markers again, then Continue Test, F7).");
+        ImGui::Spacing();
+    }
+
+    // ---------------------------------------------------------------------------------------------------------
+    // What to choose for a test, and why (the conditions behind the warnings and options)
+    if (ImGui::CollapsingHeader("Test conditions: speed, E-modulus, notched specimens"))
+    {
+        ImGui::Spacing();
+        ImGui::SeparatorText("Test speed and a trusted E-modulus");
+        Item("The machine sends about 10 samples per second. The E-modulus is the slope between the two E-modulus limits, "
+             "so it needs at least 10 samples there (about 20 is good). With fewer, the E-modulus and Rp0.2 (which uses its line) "
+             "are not to be trusted; the strength (UTS) is still fine.");
+        Item("The stiffer the material, the shorter the straight (elastic) part: about 0.2 % strain for steel, 0.4 % for aluminium, "
+             "1.5 % for PLA. Example: aluminium with L0 = 29 mm stretches about 0.12 mm elastically; at 40 mm/min that takes 0.2 s, "
+             "only 2 samples. At 1 mm/min it takes 7 s, about 70 samples.");
+        Item("The standards measure the E-modulus at about 1 mm/min (ISO 527-1 for plastics, ISO 6892-1 for metals), at least until "
+             "past the yield point. The default crosshead speed is 5 mm/min.");
+        Item("Above 5 mm/min, Start Test (F7) asks first: start at 5 mm/min, start at the chosen speed (fine when only the strength "
+             "matters), or cancel.");
+        Item("After a test with too few samples between the limits, a warning above the graph says so and suggests a speed for the next test.");
+
+        ImGui::SeparatorText("Crosshead extension or optical extensometer");
+        Item("Without the extensometer, the extension is the crosshead's travel. It includes the stretch of the machine, the grips "
+             "and slip in the grips, so the E-modulus comes out too low. Good for the strength (UTS) and a rough curve.");
+        Item("For the E-modulus, use the optical extensometer: it measures between two markers on the specimen itself. "
+             "Type the measured distance between the markers as L0.");
+
+        ImGui::SeparatorText("Slack at the start (toe region)");
+        Item("A curve that starts flat (slack, the specimen settling in the grips) adds strain that is not the material's. "
+             "\"Toe compensation\" (above the graph) moves the start of the strain axis to where the straight elastic line reaches "
+             "zero load (ISO 527-1, ASTM D638). \"Follow\" keeps it in step when the E-modulus limits are moved.");
+
+        ImGui::SeparatorText("Notched specimens");
+        Item("Tick \"Notched specimen\" in the Calculator (tension tests), and enter the dimensions at the notch (the smallest cross-section).");
+        Item("The result is the net-section strength: maximum load / area at the notch. With the tensile strength of an un-notched "
+             "specimen of the same material, also the notch strength ratio (net-section strength / un-notched strength): "
+             "above 1 the notch made it stronger (typical for ductile metals), below 1 the material is notch-sensitive.");
+        Item("The E-modulus, yield and elongation are left out (in the app and in Excel): the strain gathers in the notch, so they "
+             "would not describe the material. The speed question and warning do not apply.");
+
+        ImGui::SeparatorText("Materials without a clear yield, and sudden breaks");
+        Item("Brittle materials and many plastics (e.g. PLA) break without a clear yield region: Rp0.2 may not exist or may sit "
+             "close to the break. The UTS is then the strength to report.");
+        Item("A specimen that shatters can make the extensometer lose the markers before the load drops: the test is paused and "
+             "you are asked. Choose \"End test\". Wear safety glasses for brittle specimens.");
         ImGui::Spacing();
     }
 
