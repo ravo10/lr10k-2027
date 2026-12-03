@@ -28,7 +28,7 @@ With the specimen clamped and the lab light as in a real test.
 | `ext_03_camera.png` | The *Camera* tab with the specimen and both dots in the picture | Choose the camera |
 | `ext_04_pick.png` | The *Color Segmentation (HSV)* settings, with the button now saying *Click a marker...* | Press *Pick from image* |
 | `ext_05_mask.png` | The *Mask (binary)* tab: exactly two round white dots | Click the tab (*View* > *Mask tabs (binary)* in the extensometer window if it isn't there) |
-| `ext_06_l0_tracking.png` | *Gauge length L0* typed (60 mm) and *Tracking: 2 markers* in green | Type L0 |
+| `ext_06_l0_tracking.png` | *Gauge length L0* typed (50 mm) and *Tracking: 2 markers* in green | Type L0 |
 | `ext_07_noise.png` | *Dead-band* with *Measured noise* under it, the specimen at rest | Wait a few seconds |
 | `ext_08_record_menu.png` | *Record* open in the extensometer window, *Record tests* visible | Click *Record* |
 | `ext_09_zero_point.png` | The main window's side panel with *Set zero point (F6)* | — |
@@ -56,12 +56,12 @@ Optional: a 5 s screen recording `ext_clip_tracking.mp4` of the camera tab durin
 | # | Time | Picture | Camera (zoom to) | Pointer | Overlays | Say |
 |---|---|---|---|---|---|---|
 | 1 | 0:00–0:08 | `ext_close_dots` | — | — | `title` "Using an extensometer" / "LR 10K" | "The optical extensometer measures strain with a camera and two green markers. Here's how to set it up." |
-| 2 | 0:08–0:18 | `ext_close_guide` | — | — | `step` "1 · Markers", text "Ø5 mm · 60 mm apart" | "Two round green dots, 5 millimetres, 60 millimetres apart. The printed guide puts them in the right place." |
+| 2 | 0:08–0:18 | `ext_close_guide` | — | — | `step` "1 · Markers", text "Ø5 mm · 50 mm apart" | "Two round green dots, 5 millimetres, 50 millimetres apart. The printed guide puts them in the right place." |
 | 3 | 0:18–0:30 | `ext_cam_camera` | — | — | `step` "2 · Camera" | "Put the camera square to the specimen, close enough that the dots are far apart in the picture. Even light, no reflections." |
 | 4 | 0:30–0:36 | `ext_01` → `ext_02` → `ext_03` | The menu: x 0.1, y 0.12, zoom 2.5; then the extensometer window (measure), zoom 1.5 | Click *View* > *Extensometer* at 0:31, then *Hardware* and the camera at 0:33 | `box` "Extensometer", then `box` "Camera" | "View, Extensometer, and switch the camera on." |
 | 5 | 0:36–0:46 | `ext_04` → `ext_03` | On the *Pick from image* button: zoom 3; then the camera picture: zoom 1.8 | Click *Pick from image* at 0:37; cut to the camera picture, click the middle of a dot at 0:41 | `step` "3 · Pick colour", `box` "Pick from image", a ring on the dot | "Press 'Pick from image' and click the middle of a marker. The software takes its colour under this light." |
 | 6 | 0:46–0:54 | `ext_05` | On the mask picture: zoom 1.8 | Click the *Mask (binary)* tab at 0:47 | Two small circles around the dots: "2 dots, nothing else" | "In the Mask tab you should see exactly two round white dots, and nothing else." |
-| 7 | 0:54–1:04 | `ext_06` | On *Gauge length L0* and *Tracking*: zoom 2.5 | To the L0 field, click at 0:55 | `step` "4 · L0", `box` "60 mm", `box` "2 markers" | "Type the measured distance between the markers as L0, and check that Tracking shows 2 markers." |
+| 7 | 0:54–1:04 | `ext_06` | On *Gauge length L0* and *Tracking*: zoom 2.5 | To the L0 field, click at 0:55 | `step` "4 · L0", `box` "50 mm", `box` "2 markers" | "Type the measured distance between the markers as L0, and check that Tracking shows 2 markers." |
 | 8 | 1:04–1:12 | `ext_07` | On *Dead-band* and *Measured noise*: zoom 3 | To *Measured noise* (no click) | `box` "Measured noise", text "dead-band ≈ 1–2 × noise" | "With the specimen at rest, check 'Measured noise'. Keep the dead-band at about one to two times that." |
 | 9 | 1:12–1:20 | `ext_09` → `ext_08` | The side panel: zoom 2.5 on *Set zero point*; then the extensometer menu: zoom 2.5 | Click *Set zero point* at 1:13; then *Record* > *Record tests* at 1:17 | `key` F6, `box` "Record tests" | "'Set zero point' also zeroes the optical extension. Record, Record tests saves a video of each test." |
 | 10 | 1:20–1:28 | `ext_cam_end` (or `ext_clip_tracking`) | — | — | `end` "docs: Extensometer markers" | "Then run the test as usual. Marker how-to and troubleshooting are in the documentation." |

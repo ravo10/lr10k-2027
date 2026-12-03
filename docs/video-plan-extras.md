@@ -212,7 +212,7 @@ Goal: the student or the lab can make new markers. Almost all filmed; only a few
 |---|---|---|
 | `markers_01_release.png` | The release page with the files | The [extensometer-tracking-marker release](https://github.com/ravo10/lr10k-2027/releases/tag/extensometer-tracking-marker-2.0) in the browser |
 | `markers_02_laser_settings.png` | The laser settings | `docs/extensometer/epilog-fusion-m2-paper-settings.png` |
-| `markers_03_guide_top.png` | The top of the placement guide | `docs/extensometer/placement-guide-top.png` |
+| `markers_03_guide_top.png` | The top of the placement guide | `docs/extensometer/placement-guide-top-50mm.png` |
 | `markers_04_specimen.png` | The 3D-print specimen with its dimensions | `docs/extensometer/tensile-tester-specimen-3D-print.png` |
 
 **Shots**
@@ -223,7 +223,7 @@ Goal: the student or the lab can make new markers. Almost all filmed; only a few
 | 2 | 0:06–0:13 | `markers_01` | The file list | Points at the files | `step` "1 · The files" | "All the files are on the release page: the marker sheet, the placement guide and test specimens." |
 | 3 | 0:13–0:19 | `markers_close_print` | — | — | `step` "2 · Print", text "#00FF00 · matt 0.1 mm paper" | "Print an A4 sheet of thin matt paper all in bright green." |
 | 4 | 0:19–0:31 | `markers_close_laser` → `markers_02` | The vector settings | — | `step` "3 · Cut", `box` "Speed 90 % · Power 20 %", text "Ø6 mm in the file → Ø5 mm dots" | "Cut the circles on the laser cutter. The circles are 6 millimetres; the laser burns away about one, so the dots come out at 5." |
-| 5 | 0:31–0:45 | `markers_03` → `markers_close_guide` | The two openings | — | `step` "4 · Place", text "60 mm apart = L0" | "The 3D-printed guide puts the two dots exactly 60 millimetres apart. Glue them flat: raised edges cast shadows." |
+| 5 | 0:31–0:45 | `markers_03` → `markers_close_guide` | The two openings | — | `step` "4 · Place", text "50 mm apart = L0" | "The 3D-printed guide puts the two dots exactly 50 millimetres apart. Glue them flat: raised edges cast shadows." |
 | 6 | 0:45–0:53 | `markers_04` → `markers_close_printed_specimen` | The dimensions | — | `box` "Fits the guide" | "For practice, print a specimen. The 1 millimetre one fits the guide." |
 | 7 | 0:53–1:00 | `markers_close_sheet` | — | — | `end` "docs: Extensometer markers" | "No laser cutter? A 5 millimetre hole punch works too. All the details are in the documentation." |
 

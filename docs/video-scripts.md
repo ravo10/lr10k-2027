@@ -106,7 +106,7 @@ Goal: markers on, camera tracking, a test with optical strain.
 | Time | Picture | Say | On screen |
 |---|---|---|---|
 | 0:00 | CLOSE, specimen with two green dots | "The optical extensometer measures strain with a camera and two green markers. Here's how to set it up." | `title` Using an extensometer |
-| 0:08 | CLOSE, placing the markers with the guide | "Two round green dots, 5 millimetres, 60 millimetres apart. The printed guide puts them in the right place." | `step` 1 · Markers |
+| 0:08 | CLOSE, placing the markers with the guide | "Two round green dots, 5 millimetres, 50 millimetres apart. The printed guide puts them in the right place." | `step` 1 · Markers |
 | 0:18 | CAM, camera on a tripod in front of the specimen | "Put the camera square to the specimen, close enough that the dots are far apart in the picture. Even light, no reflections." | `step` 2 · Camera |
 | 0:30 | SCREEN, View > Extensometer, camera on | "View, Extensometer, and switch the camera on." | `box` "Extensometer" |
 | 0:36 | SCREEN, Pick from image, click a dot | "Press 'Pick from image' and click the middle of a marker. The software takes its colour under this light." | `step` 3 · Pick colour, `box` "Pick from image" |
