@@ -170,7 +170,7 @@ The program is C++20 with [Dear ImGui](https://github.com/ocornut/imgui) (dockin
 - Extensometer: *White* and *Black* buttons next to the marker colour, for white or black markers (they cannot be picked from the image, having no colour). The sub-pixel centre then weights the pixels by whiteness or darkness.
 - Fixed: when the extensometer lost the markers during a test (a specimen that shattered), the app froze: it tried to pause the test and reopened the message every frame, at the mouse, and a click anywhere closed it again. Now the test is paused once, and a message in the middle of the screen asks once: *End test* or *Keep paused*. The video is recorded for 3 s after the pause and then not until the test continues. A frame with many blobs (fragments) no longer slows the camera.
 - Regression tests on two real notched aluminium tests (tests/data).
-- Fixed (sent earlier): the 50 N blocker stopping the motor on and off when the crosshead was pushed by hand.
+- Fixed: the 50 N blocker stopping the motor on and off when the crosshead was pushed by hand.
 
 **v2.0.0** (November 2026)
 - Automatic E-modulus limits, yield strength (Rp0.2) and proportional limit (Rp0.01).
