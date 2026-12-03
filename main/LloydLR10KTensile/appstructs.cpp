@@ -2541,8 +2541,8 @@ void AppMainWidgets::ExtensiometerWindowDraw(TabControl::TabTestDataClass* tabDa
                         }
                         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Reset to default Green markers.");
 
-                        // White and black markers: they have no colour to pick from the image (MarkerColourPick.h)
-                        ImGui::SameLine();
+                        // White and black markers: they have no colour to pick from the image (MarkerColourPick.h).
+                        // On their own line under the colour box, above "Pick from image".
                         if (ImGui::Button("White"))
                         {
                             SetMarkerRange(MarkerColourPick::WhiteRange());
