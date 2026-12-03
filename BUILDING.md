@@ -128,7 +128,7 @@ Users without Visual Studio download the installer from the repository's *Releas
 
 1. Raise the version (`LR10KAppVersion` in `common.h`, `vcpkg.json`, the installer's *ProductVersion*, `CITATION.cff`) and add the changes to *Releases and changelog* in the README.
 2. Download the newest tutorial videos (`scripts\fetch-videos.ps1 -Force`, section 2), so the installer includes them. Build **Release | x64**, then build the installer (section 5).
-3. On GitHub: *Releases* > *Draft a new release*, tag `installer-media-2.0` (`installer-media-` and the version without the last number), title e.g. *LR 10K Control Software 2.0.0*, describe the changes, and attach the `.msi`. Optionally attach the `.pdb` as a separate file, so crash reports from that version can be read later.
+3. On GitHub: *Releases* > *Draft a new release*, tag `installer-media-2.1` (`installer-media-` and the version without the last number), title e.g. *LR 10K Control Software 2.1.0*, describe the changes, and attach the `.msi`. Optionally attach the `.pdb` as a separate file, so crash reports from that version can be read later.
 4. Change the download link in the README (*Getting the software*) to the new tag.
 5. Test the downloaded `.msi` on a PC without Visual Studio before telling users about it.
 
