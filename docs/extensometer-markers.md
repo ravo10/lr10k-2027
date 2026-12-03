@@ -66,6 +66,20 @@ Without a laser cutter, a Ø5 mm hole punch through the green paper, or round gr
 
 More about the extensometer (resolution, smoothing, dead-band, recording) is in the [user guide](index.md#optical-extensometer).
 
+## Example: a 3D-printed PLA specimen (FTMA)
+
+A test at USN (December 2026) on a 3D-printed PLA specimen (FTMA), with the optical extensometer:
+
+- **Markers:** two red-brown dots on the green specimen, 50 mm apart. A marker colour far from the specimen's colour is easy to find (set it with *Pick from image*).
+- **Camera:** a plain USB webcam on a stand in front of the machine, square to the specimen. Lowering *Auto Exposure* (*Camera Properties*) gave a steadier tracking: a brighter picture makes the dots' edges bleed into the specimen, and the camera's own exposure changes move them from frame to frame. After changing it, press *SET L0 / RESET* and check *Measured noise*.
+- **Result:** a smooth stress-strain curve up to about 50 N/mm² (UTS), with the E-modulus limits, the proportional limit, the yield strength and the UTS marked on it. The specimen broke in the parallel part, between the markers.
+
+| The setup | After the test |
+|---|---|
+| <img src="extensometer/example-pla-setup.jpg" width="380" alt="A USB webcam on a stand in front of the LR 10K, pointing at the green PLA specimen in the grips"> | <img src="extensometer/example-pla-broken.jpg" width="380" alt="The broken green PLA specimen in the grips, with one red-brown marker on each half; the break is between the markers"> |
+
+<img src="extensometer/example-pla-graph.jpg" width="640" alt="The software after the test: the stress-strain curve with the points E-Lower, Prop. limit, Yield and UTS, at about 50 N/mm²">
+
 ## How exact is it?
 
 `tests/extensometer_pipeline_check.cpp` measures this with the real OpenCV, on every push (GitHub Actions, job *extensometer-opencv*). It draws camera frames with two green Ø14 px dots 400 px apart (at 800 x 600; everything scales with the resolution, so the markers span the same part of the picture), moves one dot a little each frame as in a test, and runs the camera thread's steps on each frame. It compares the strain the software measures with the true strain. The test runs with and without camera noise and uneven light (20 % darker on one side). It also runs the code from before the sub-pixel centre (*old*) on the same frames.
