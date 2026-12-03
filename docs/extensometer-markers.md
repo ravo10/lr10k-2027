@@ -8,8 +8,7 @@ All the files are attached to the **[extensometer-tracking-marker release](https
 |---|---|
 | `ekstensometer-tracking-markers-A4.fs` | A sheet of marker circles for an A4 page, for FlexiDESIGNER 12 |
 | `ekstensometer-tracking-markers-A4.dxf` | The same sheet as `.dxf`, for other laser software |
-| `tensile-tester-extensiometer-placement-guide-v2.zip` | A 3D-printable guide that places the two markers: the bottom part (`…placement-guide.STL`), the top plate with the openings 50 mm apart (`…top-50mm.STL` / `.3mf`, with its `.svg`), and the SolidWorks files (the 60 mm top: `…top.SLDPRT`) |
-| `tensile-tester-extensiometer-placement-guide-top.svg` | The text and arrows on top of the placement guide (also in this repository: [docs/extensometer/](extensometer/tensile-tester-extensiometer-placement-guide-top.svg)) |
+| `tensile-tester-extensiometer-placement-guide-v2.zip` | A 3D-printable guide that places the two markers: the bottom part (`…placement-guide.STL`), the top plate with the openings 50 mm apart (`…top-50mm.STL` / `.3mf`, with its `.svg`), and the SolidWorks files (`.SLDPRT`, assembly `.SLDASM`) |
 | `tensile-tester-specimen-3D-print.zip` | 3D-printable test specimens; one is 1 mm thick and fits the placement guide |
 
 ## The marker
