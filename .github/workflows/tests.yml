@@ -77,7 +77,7 @@ jobs:
           g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
             -I main/LloydLR10KTensile tests/auto_points_test.cpp -o auto_points_test
           ./auto_points_test
-      - name: Real lab tests (notched aluminium, 2026-12-02)
+      - name: Real lab tests (notched aluminium 2026-12-02, FDM PLA 2026-12-03)
         run: |
           g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
             -I . -I main/LloydLR10KTensile tests/lab_tests_test.cpp -o lab_tests_test

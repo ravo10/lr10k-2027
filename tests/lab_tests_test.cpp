@@ -11,6 +11,11 @@
 //   - the automatic E-modulus limits used to be missing (no 20 % window had 8 samples);
 //   - the E-modulus is far too high (also because the strain of a notched specimen gathers in the notch);
 //   - the result that counts is the net-section strength.
+//
+// docs/extensometer/example-pla-2026-12-03/pla-fdm-test.lr10k: an FDM 3D-printed PLA specimen (10 x 1.6 mm,
+// L0 50 mm, 29 mm/min) with the optical extensometer, the example in docs/extensometer-markers.md. The normal
+// case: the first search finds the elastic line, the limits saved in the file are the automatic ones on the
+// drawn (smoothed) curve, E about 3 GPa, UTS about 51 N/mm^2, and just enough samples for a trusted E-modulus.
 
 #include "AutoPoints.h"
 #include "TestCalc.h"
@@ -158,10 +163,61 @@ static void test_aluminium_notched_2()
     NEAR(n.netSectionStrength, 420.4, 0.1); // 5253.2 N / (3.5 x 3.57 mm)
 }
 
+static void test_pla_fdm()
+{
+    const LabTest t = Load("docs/extensometer/example-pla-2026-12-03/pla-fdm-test.lr10k");
+    if (!t.ok) return;
+    CHECK(t.curve.size() == 83);
+    NEAR(MaxLoad(t), 814.973, 1e-3);
+    NEAR(t.specimen.SafeArea(), 16.0, 1e-5);
+
+    // The normal search finds the elastic line on both curves (no fallback needed)
+    for (int smoothed = 0; smoothed < 2; ++smoothed)
+    {
+        const std::vector<Vec2> curve = smoothed ? TestData::MovingAverageXY(t.curve, 5) : t.curve;
+        const AutoPoints::Line line = AutoPoints::FindElasticLineWith(curve, AutoPoints::Options{});
+        CHECK(line.ok);
+        CHECK(line.Samples() >= AutoPoints::Options{}.minPoints);
+    }
+
+    // On the drawn (smoothed) curve: the E-modulus limits are the ones saved in the file, Rp0.2 and Rp0.01 near
+    // the saved yield and proportional limit (those were placed on the drawn curve between samples)
+    const std::vector<Vec2> drawn = TestData::MovingAverageXY(t.curve, 5);
+    const AutoPoints::Placement p = AutoPoints::Place(drawn, t.specimen.length);
+    CHECK(p.elastic.ok);
+    if (p.elastic.ok)
+    {
+        NEAR(drawn[p.elastic.first].x, 0.034, 1e-3);
+        NEAR(drawn[p.elastic.first].y, 204.864, 1e-2);
+        NEAR(drawn[p.elastic.last].x, 0.178, 1e-3);
+        NEAR(drawn[p.elastic.last].y, 346.775, 1e-2);
+    }
+    CHECK(p.yield.found && p.proportionalLimit.found);
+    NEAR(p.yield.y / 16.0, 42.53, 0.5);              // Saved yield: 680.5 N
+    NEAR(p.proportionalLimit.y / 16.0, 21.67, 0.5);  // Saved proportional limit: 346.8 N
+
+    // The results from the saved points
+    const TestCalc::TensileResults r = TestCalc::CalculateTensile(t.specimen, t.samples, t.savedPoints, 0.0);
+    CHECK(r.modulusCalculated);
+    NEAR(r.modulusFit.slope, 2975.3, 1.0);            // E in N/mm^2: about 3 GPa, as for PLA
+    NEAR(r.nominal[TestCalc::UltimateTensileStrength].stress, 50.90, 0.01);
+    NEAR(r.nominal[TestCalc::UltimateTensileStrength].strain, 0.0238, 1e-4);
+    NEAR(r.nominal[TestCalc::Yield].stress, 42.53, 0.01);
+    NEAR(r.nominal[TestCalc::Fracture].strain, 0.0410, 1e-4); // 4.1 % elongation at break
+
+    // 29 mm/min: 10 samples between the limits, just enough (no warning after the test); the tip at Start Test
+    // (above 5 mm/min) would have shown
+    const TestCalc::SpeedAdvice advice = TestCalc::AdviseSpeed(t.samples, t.savedPoints, t.speedMmPerMin);
+    CHECK(!advice.tooFast);
+    CHECK(advice.samples == 10);
+    CHECK(TestCalc::ShowModulusSpeedTip(t.speedMmPerMin));
+}
+
 int main()
 {
     test_aluminium_notched_1();
     test_aluminium_notched_2();
+    test_pla_fdm();
 
     if (g_failures == 0)
         std::printf("lab_tests_test: all tests passed\n");
