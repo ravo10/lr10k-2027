@@ -169,7 +169,9 @@ The program is C++20 with [Dear ImGui](https://github.com/ocornut/imgui) (dockin
 - Extensometer placement guide: the markers are now 50 mm apart (was 60 mm), about 5 mm inside each end of the printed specimen's 60 mm parallel length, where the stress is even. The files are `tensile-tester-extensiometer-placement-guide-v2.zip` in the [extensometer-tracking-marker-2.0 release](https://github.com/ravo10/lr10k-2027/releases/tag/extensometer-tracking-marker-2.0); type L0 = 50 mm, or the distance you measure. The [marker guide](docs/extensometer-markers.md) and the video plans say 50 mm.
 - Extensometer: *White* and *Black* buttons under the marker colour, for white or black markers (they cannot be picked from the image, having no colour). The sub-pixel centre then weights the pixels by whiteness or darkness.
 - Fixed: when the extensometer lost the markers during a test (a specimen that shattered), the app froze: it tried to pause the test and reopened the message every frame, at the mouse, and a click anywhere closed it again. Now the test is paused once, and a message in the middle of the screen asks once: *End test* or *Keep paused*. The video is recorded for 3 s after the pause and then not until the test continues. A frame with many blobs (fragments) no longer slows the camera.
+- Fixed: extensometer videos played too fast when the camera gave fewer frames than it reported (a webcam giving 7 frames per second played about 4 times too fast). The video now uses the measured frame rate and keeps real time.
 - Regression tests on two real notched aluminium tests (tests/data).
+- An example test in the marker guide: an FDM 3D-printed PLA specimen, with photos, the saved test, the Excel report and the videos.
 - Fixed: the 50 N blocker stopping the motor on and off when the crosshead was pushed by hand.
 
 **v2.0.0** (November 2026)

@@ -80,6 +80,19 @@ A test at USN (December 2026) on an FDM 3D-printed PLA specimen, with the optica
 
 <img src="extensometer/example-pla-graph.jpg" width="640" alt="The software after the test: the stress-strain curve with the points E-Lower, Prop. limit, Yield and UTS, at about 50 N/mm²">
 
+**The files from this test** (specimen 10 × 1.6 mm, L0 = 50 mm, 29 mm/min), to open in the software or compare with your own:
+
+| File | What it is |
+|---|---|
+| [pla-fdm-test.lr10k](extensometer/example-pla-2026-12-03/pla-fdm-test.lr10k) | The saved test: open it with *File* > *Open* |
+| [pla-fdm-test.xlsx](extensometer/example-pla-2026-12-03/pla-fdm-test.xlsx) | The Excel report |
+| [video-overlay.mp4](extensometer/example-pla-2026-12-03/video-overlay.mp4) | The extensometer's view: the tracked markers and the gauge line |
+| [video-raw.mp4](extensometer/example-pla-2026-12-03/video-raw.mp4) | The camera picture, with the time and the strain |
+
+<video src="extensometer/example-pla-2026-12-03/video-overlay.mp4" controls muted playsinline width="640"></video>
+
+The videos are converted for web browsers. They are played at real speed: the camera gave about 7 frames per second but the files said 30, so the recordings played about 4 times too fast. This is fixed in the software: the videos are now recorded at the rate the camera really gives.
+
 ## How exact is it?
 
 `tests/extensometer_pipeline_check.cpp` measures this with the real OpenCV, on every push (GitHub Actions, job *extensometer-opencv*). It draws camera frames with two green Ø14 px dots 400 px apart (at 800 x 600; everything scales with the resolution, so the markers span the same part of the picture), moves one dot a little each frame as in a test, and runs the camera thread's steps on each frame. It compares the strain the software measures with the true strain. The test runs with and without camera noise and uneven light (20 % darker on one side). It also runs the code from before the sub-pixel centre (*old*) on the same frames.

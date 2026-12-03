@@ -77,6 +77,67 @@ static void test_rect_and_positions()
     CHECK(WorkToFull(57.25, 1.0) == 57.25);
 }
 
+static void test_recording_fps()
+{
+    CHECK(RecordingFps(7.2, 30.0) == 7.0);   // The measured rate wins (the webcam reports 30)
+    CHECK(RecordingFps(2.0, 30.0) == 5.0);   // At least 5
+    CHECK(RecordingFps(0.0, 25.0) == 25.0);  // Not measured yet: the reported rate
+    CHECK(RecordingFps(0.0, 0.0) == 30.0);
+    CHECK(RecordingFps(0.0, 1000.0) == 30.0);
+}
+
+static void test_recording_clock()
+{
+    // The lab test of 2026-12-03: a camera giving ~7.2 frames per second for 18 s, written at 30 fps (the
+    // reported rate): the video must last 18 s, not 4.3 s
+    {
+        RecordingClock clock(30.0);
+        long long frames = 0;
+        for (int i = 0; i < 130; ++i)
+            frames += clock.Next(i == 0 ? 0.0 : 18.0 / 129.0);
+        CHECK(frames == clock.Written());
+        CHECK(std::fabs(frames / 30.0 - 18.0) < 0.1);
+    }
+    // The same with the measured rate as the video's rate: each frame about once
+    {
+        RecordingClock clock(RecordingFps(7.2, 30.0));
+        long long frames = 0;
+        int most = 0;
+        for (int i = 0; i < 130; ++i)
+        {
+            const int n = clock.Next(i == 0 ? 0.0 : 1.0 / 7.2);
+            frames += n;
+            most = std::max(most, n);
+        }
+        CHECK(std::fabs(frames / 7.0 - 130 / 7.2) < 0.2);
+        CHECK(most <= 2);
+    }
+    // A camera faster than the video: some frames are left out, the length is still right
+    {
+        RecordingClock clock(30.0);
+        long long frames = 0;
+        int skipped = 0;
+        for (int i = 0; i < 600; ++i)
+        {
+            const int n = clock.Next(i == 0 ? 0.0 : 1.0 / 60.0);
+            frames += n;
+            skipped += n == 0;
+        }
+        CHECK(std::fabs(frames / 30.0 - 10.0) < 0.1);
+        CHECK(skipped > 250);
+    }
+    // A pause (no frames written) is not filled: the caller gives 0 for the first frame after it. A stall of
+    // the camera counts at most 1 s.
+    {
+        RecordingClock clock(10.0);
+        CHECK(clock.Next(0.0) == 1);
+        CHECK(clock.Next(0.1) == 1);
+        CHECK(clock.Next(0.0) == 0); // First frame after a pause
+        CHECK(clock.Next(5.0) == 10); // 1 s at most
+        CHECK(std::fabs(clock.RecordedSeconds() - 1.1) < 1e-9);
+    }
+}
+
 int main()
 {
     test_options();
@@ -84,6 +145,8 @@ int main()
     test_raw_recording_size();
     test_marker_move();
     test_rect_and_positions();
+    test_recording_fps();
+    test_recording_clock();
 
     if (g_failures == 0)
         std::printf("camera_resolution_test: all tests passed\n");

@@ -96,7 +96,7 @@ Ctrl+S saves (.lr10k and .xlsx), Ctrl+Alt+S saves as, Ctrl+Alt+E saves an Excel 
 
 ## Recording the optical extensometer
 
-Turn on *Record > Record tests* in the extensometer window. Each test is then recorded into a `Recordings` folder inside the test's storage folder (*File > Specify Storage Folder*), as two `.mp4` files named like the test: `_RAW` (the camera image with a time stamp) and `_OVERLAY` (with the detected markers). The setting stays on for the next tests until you turn it off.
+Turn on *Record > Record tests* in the extensometer window. Each test is then recorded into a `Recordings` folder inside the test's storage folder (*File > Specify Storage Folder*), as two `.mp4` files named like the test: `_RAW` (the camera image with a time stamp) and `_OVERLAY` (with the detected markers). The setting stays on for the next tests until you turn it off. The videos play at real speed: they are written at the frame rate the camera really gives (shown in the console when recording starts), which for a webcam in dim light can be far below the 30 frames per second it reports. The files use the mp4v codec, which VLC and Windows play; for a web page, convert them to H.264. An example is in [Extensometer markers: Example](extensometer-markers.md#example-an-fdm-3d-printed-pla-specimen).
 
 ## Load safety
 

@@ -1375,7 +1375,7 @@ namespace {
             DockingApps::console.AddLog("[error] Could not open the %s video file %s (codec mp4v). The test is not recorded.", what, path.c_str());
             return false;
         }
-        DockingApps::console.AddLog("Recording the %s video to %s", what, path.c_str());
+        DockingApps::console.AddLog("Recording the %s video to %s (%.0f frames per second, as the camera gives them)", what, path.c_str(), fps);
         return true;
     }
 }
@@ -1437,6 +1437,9 @@ void ExtensiometerWorkerThread()
 
     // Recording state (this thread only)
     bool recordingOpenTried = false; // Open the files once per recording (a failed open used to be retried and logged every frame)
+    // The video keeps real time: each frame is written as often as needed (CameraResolution.h, RecordingClock)
+    CameraResolution::RecordingClock recordingClock;
+    bool wroteLastFrame = false;
     auto recordingStart = std::chrono::steady_clock::now();
 
     // Timer for throttling UI uploads, and the time between frames for the filter
@@ -1534,6 +1537,7 @@ void ExtensiometerWorkerThread()
             pausedSince = frameTime;
         testWasRunning = testRunningNow;
         const bool writeFrames = recording && (testRunningNow || std::chrono::duration<double>(frameTime - pausedSince).count() < kRecordAfterPauseS);
+        int frameCopies = 0; // How many times this frame goes into the videos (set below when recording)
         if (!recording)
         {
             if (g_Extensiometer.video_writer_raw.isOpened()) g_Extensiometer.video_writer_raw.release();
@@ -1551,8 +1555,11 @@ void ExtensiometerWorkerThread()
                     rawPath = g_Extensiometer.video_save_path_raw;
                     overlayPath = g_Extensiometer.video_save_path;
                 }
-                double fps = cap.get(cv::CAP_PROP_FPS);
-                if (fps < 1 || fps > 60) fps = 30.0;
+                // The measured frame rate: the reported one (often 30) can be several times what a webcam
+                // really gives, and the video then played that much too fast
+                const double fps = CameraResolution::RecordingFps(measuredFps, cap.get(cv::CAP_PROP_FPS));
+                recordingClock = CameraResolution::RecordingClock(fps);
+                wroteLastFrame = false;
                 int rawWidth = 0, rawHeight = 0;
                 CameraResolution::RawRecordingSize(frame.cols, frame.rows, rawWidth, rawHeight);
                 OpenRecordingWriter(g_Extensiometer.video_writer_raw, rawPath, fps, cv::Size(rawWidth, rawHeight), "raw");
@@ -1561,7 +1568,11 @@ void ExtensiometerWorkerThread()
                 recordingStart = frameTime;
             }
 
-            if (writeFrames && g_Extensiometer.video_writer_raw.isOpened())
+            if (writeFrames)
+                frameCopies = recordingClock.Next(wroteLastFrame ? dtS : 0.0); // A pause is not filled
+            wroteLastFrame = writeFrames;
+
+            if (frameCopies > 0 && g_Extensiometer.video_writer_raw.isOpened())
             {
                 // The time stamp goes on a copy. It used to be drawn into the frame before the markers were
                 // searched: the black box (bottom 25 px, x 5..360) hid a marker low in the image while recording.
@@ -1582,7 +1593,8 @@ void ExtensiometerWorkerThread()
                 cv::rectangle(frame_recorded, cv::Point(5, y_pos - 15), cv::Point(360, y_pos + 5), cv::Scalar(0, 0, 0), -1);
                 cv::putText(frame_recorded, telemetry, cv::Point(10, y_pos),
                     cv::FONT_HERSHEY_SIMPLEX, 0.45, cv::Scalar(255, 255, 255), 1, cv::LINE_AA);
-                g_Extensiometer.video_writer_raw.write(frame_recorded);
+                for (int copy = 0; copy < frameCopies; ++copy)
+                    g_Extensiometer.video_writer_raw.write(frame_recorded);
             }
             if (writeFrames)
                 g_Extensiometer.recording_frame_count++;
@@ -1794,8 +1806,9 @@ void ExtensiometerWorkerThread()
         }
 
         // --- OVERLAY VIDEO ---
-        if (writeFrames && g_Extensiometer.video_writer_overlay.isOpened())
-            g_Extensiometer.video_writer_overlay.write(frame_display);
+        if (frameCopies > 0 && g_Extensiometer.video_writer_overlay.isOpened())
+            for (int copy = 0; copy < frameCopies; ++copy)
+                g_Extensiometer.video_writer_overlay.write(frame_display);
 
         // =========================================================
         // 5. UPLOAD TO GUI (THROTTLED & MUTEX-SAFE)

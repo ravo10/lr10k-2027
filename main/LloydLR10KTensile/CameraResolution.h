@@ -14,6 +14,12 @@
                  kMaxRawRecordingWidth wide (writing 4K video would slow the loop down).
                The camera picks the size nearest to the one asked for; the window shows what it really gives.
 
+               Recording (RecordingClock): a webcam often gives fewer frames than it reports (e.g. 7 instead of 30
+               per second in dim light). The video used to be written at the reported rate, so it played several
+               times too fast (an 18 s test became a 4 s video). Now the video's rate is the measured one, and
+               each camera frame is written as many times as keeps the video in step with real time (a frame is
+               left out when the camera is faster). Time while no frames are written (a pause) is not counted.
+
 **/
 #pragma once
 
@@ -86,4 +92,48 @@ namespace CameraResolution
     //! A position in working pixels (pixel centres at whole numbers) in full-resolution pixels, and back.
     inline double WorkToFull(double workPosition, double scale) { return (workPosition + 0.5) * scale - 0.5; }
     inline double FullToWork(double fullPosition, double scale) { return (fullPosition + 0.5) / scale - 0.5; }
+
+    // ---------------------------------------------------------------------------------------------------------
+    // Recording in real time
+    // ---------------------------------------------------------------------------------------------------------
+
+    //! The video's frame rate: the measured camera rate (rounded, 5..60) if known, else the reported one, else 30.
+    inline double RecordingFps(double measuredFps, double reportedFps)
+    {
+        if (measuredFps >= 1.0)
+            return std::clamp(std::round(measuredFps), 5.0, 60.0);
+        if (reportedFps >= 1.0 && reportedFps <= 60.0)
+            return reportedFps;
+        return 30.0;
+    }
+
+    //! How many times to write each camera frame so the video keeps real time (see the file description).
+    class RecordingClock
+    {
+    public:
+        explicit RecordingClock(double fps = 30.0) : fps_(fps > 0.0 ? fps : 30.0) {}
+
+        /**
+            @brief  The number of copies of this frame to write (0: leave it out).
+            @param  secondsSinceLastFrame - Time since the previous camera frame. The first frame of a recording
+                                            and the first after a pause: 0. At most 1 s counts (a stall or a gap).
+        **/
+        int Next(double secondsSinceLastFrame)
+        {
+            recorded_ += std::clamp(secondsSinceLastFrame, 0.0, 1.0);
+            const long long target = (long long)std::floor(recorded_ * fps_ + 1e-9) + 1; // Frame 1 at time 0
+            const long long copies = std::clamp(target - written_, 0LL, (long long)std::ceil(fps_));
+            written_ += copies;
+            return (int)copies;
+        }
+
+        double Fps() const { return fps_; }
+        long long Written() const { return written_; }
+        double RecordedSeconds() const { return recorded_; }
+
+    private:
+        double fps_;
+        double recorded_ = 0.0;
+        long long written_ = 0;
+    };
 }
