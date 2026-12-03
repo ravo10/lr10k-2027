@@ -16,8 +16,8 @@ authors:
   - given-names: Richard
     family-names: Thue
   - name: "University of South-Eastern Norway (USN)"
-version: 2.0.0
-date-released: 2026-11-07
+version: 2.1.0
+date-released: 2026-12-03
 license: MIT
 repository-code: "https://github.com/ravo10/lr10k-2027"
 keywords:

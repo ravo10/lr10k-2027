@@ -156,7 +156,7 @@ The program is C++20 with [Dear ImGui](https://github.com/ocornut/imgui) (dockin
 
 ## Releases and changelog
 
-**Unreleased**
+**v2.1.0** (December 2026)
 - Break detection: worn grips that slip no longer end the test. A drop must last the confirm time (default 1 s); if the load rises again it is reported as a slip and the test goes on. The Automatic and Manual modes were swapped and are now fixed, the settings are saved, and the highest load is reset for each test. Tooltips say which way is more or less sensitive.
 - Smoothing now smooths the extension too, so the optical extensometer curve is less jagged (the raw data is kept).
 - Faster: no copy of the test data every frame, autosave builds its file off the GUI thread, the camera image is uploaded outside the frame lock, and closed tabs free their data.

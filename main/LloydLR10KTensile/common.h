@@ -35,7 +35,7 @@ if (appDataFolderPath.first)
 }*/
 // And insert: #include "..\init.h" in "imgui.h".
 // 
-static const char* LR10KAppVersion = "2.0.0 [07.11.2026]"; //!< App version - E.g.: 1.0.0 (01.01.2024)
+static const char* LR10KAppVersion = "2.1.0 [03.12.2026]"; //!< App version - E.g.: 1.0.0 (01.01.2024)
 static const char* LR10KAppRepository = "lr10k-2027";       //!< GitHub repository (github.com/ravo10/lr10k-2027)
 // (The settings file is "lr10k_settings.ini" in %LOCALAPPDATA%\LR10K, see SettingsFile.h.)
 
