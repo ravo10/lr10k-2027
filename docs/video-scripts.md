@@ -68,7 +68,7 @@ Goal: connect, send a setup and check it, safely. In the app this one is mandato
 | 0:00 | CAM, you at the machine, power switch | "Before any test, the software and the LR 10K have to be connected and set up. Here's how." | `title` Setup |
 | 0:08 | CLOSE, the machine is switched on | "Switch the LR 10K on first, and wait until it has started." | `step` 1 · Power on |
 | 0:14 | SCREEN, PC Config. | "In PC Config., choose the LR 10K's COM port and press 'Connect PC'. The console confirms it, and the state at the top right says Connected." | `step` 2 · Connect, `box` "Connect PC" |
-| 0:28 | SCREEN, Settings | "In Settings, choose tension or compression, then the crosshead speed, for example 10 millimetres a minute for plastics. Set the load limit below what the grips and specimen allow." | `step` 3 · Settings, `box` "Load limit" |
+| 0:28 | SCREEN, Settings | "In Settings, choose tension or compression, then the crosshead speed: 5 millimetres a minute, the default, gives a trusted E-modulus. Set the load limit below what the grips and specimen allow." | `step` 3 · Settings, `box` "Load limit" |
 | 0:45 | SCREEN, specimen dimensions | "Type the specimen's thickness and width, or its diameter, and the gauge length. Measure them; the results are only as good as these numbers." | `box` "Dimensions" |
 | 0:57 | SCREEN, 'Apply to LR 10K' | "Then 'Apply to LR 10K'. The setup is sent to the machine." | `box` "Apply to LR 10K", sound plays |
 | 1:03 | CLOSE, crosshead moving | "Test it: Up and Down move the crosshead, Stop stops it. When moving without a test, it stops by itself if the load goes above 50 newtons." | `key` F2, `key` F3, `key` F1, `warn` Stops by itself above 50 N |
@@ -89,7 +89,7 @@ Goal: one complete test, in the right order. In the app this one is mandatory.
 | 0:18 | SCREEN, Set zero point | "Press 'Set zero point'. Load and extension now start from zero." | `step` 2 · Zero point, `key` F6 |
 | 0:26 | SCREEN, File > Specify Storage Folder | "Choose where the results go: File, Specify Storage Folder." | `box` "Storage folder" |
 | 0:33 | SCREEN, Start Test greyed out, hover | "If 'Start Test' is grey, hover over it: it says what's missing." | `box` tooltip |
-| 0:40 | CAM + SCREEN | "Start the test. The graph draws as the specimen is pulled. Pause if you need to." | `step` 3 · Run, `key` F7, `key` F9 |
+| 0:40 | CAM + SCREEN | "Start the test. Above 5 millimetres a minute it asks first. The graph draws as the specimen is pulled; pause if needed." | `step` 3 · Run, `key` F7, text "Above 5 mm/min it asks first", `key` F9 |
 | 0:52 | CLOSE, the break | "After the break, 'End Test'. It also ends by itself at the load limit." | `key` F8 |
 | 0:58 | SCREEN, points on the graph | "The UTS, the E-modulus limits and the yield points are placed automatically. Check them, and drag a point if it's wrong." | `step` 4 · Check points |
 | 1:10 | SCREEN, description and Ctrl+S | "Write a short description, then Ctrl+S saves the test and the Excel book." | `step` 5 · Save, `key` Ctrl+S |
@@ -109,12 +109,12 @@ Goal: markers on, camera tracking, a test with optical strain.
 | 0:08 | CLOSE, placing the markers with the guide | "Two round green dots, 5 millimetres, 50 millimetres apart. The printed guide puts them in the right place." | `step` 1 · Markers |
 | 0:18 | CAM, camera on a tripod in front of the specimen | "Put the camera square to the specimen, close enough that the dots are far apart in the picture. Even light, no reflections." | `step` 2 · Camera |
 | 0:30 | SCREEN, View > Extensometer, camera on | "View, Extensometer, and switch the camera on." | `box` "Extensometer" |
-| 0:36 | SCREEN, Pick from image, click a dot | "Press 'Pick from image' and click the middle of a marker. The software takes its colour under this light." | `step` 3 · Pick colour, `box` "Pick from image" |
+| 0:36 | SCREEN, Pick from image, click a dot | "Press 'Pick from image' and click the middle of a marker. The software takes its colour under this light. White or black dots: use those buttons." | `step` 3 · Pick colour, `box` "Pick from image", `box` "White · Black" |
 | 0:46 | SCREEN, Mask tab | "In the Mask tab you should see exactly two round white dots, and nothing else." | `box` around the two dots |
 | 0:54 | SCREEN, L0 and Tracking | "Type the measured distance between the markers as L0, and check that Tracking shows 2 markers." | `step` 4 · L0, `box` "2 markers" |
 | 1:04 | SCREEN, Measured noise | "With the specimen at rest, check 'Measured noise'. Keep the dead-band at about one to two times that." | `box` "Measured noise" |
 | 1:12 | SCREEN, Set zero point, Record | "'Set zero point' also zeroes the optical extension. Record, Record tests saves a video of each test." | `key` F6 |
-| 1:20 | CAM | "Then run the test as usual. Marker how-to and troubleshooting are in the documentation." | `end` docs: Extensometer markers |
+| 1:20 | CAM, the lost-markers message in the corner | "Then run the test as usual. If the markers are lost, the test pauses and asks: end it if the specimen broke. More in the documentation." | `warn` Markers lost → paused, `end` docs: Extensometer markers |
 
 ---
 
@@ -126,7 +126,7 @@ In order of how much they would help students:
 
 1. **Safety and the zero point** (60 s): the 50 N blocker, the load limit, Stop (F1), hands clear, what the warning sound means. Could be the first mandatory video.
 2. **Saving and the Excel book** (60 s): Ctrl+S, what is in the .xlsx (the key results, the points table, the charts), printing the charts, opening a saved .lr10k test again.
-3. **Checking and adjusting the results** (75 s): the automatic points, dragging and adding points, the E-modulus limits, the Calculator and the stress-strain graphs.
+3. **Checking and adjusting the results** (105 s): the automatic points, dragging and adding points, the E-modulus limits, the Calculator and the stress-strain graphs, the too-fast warning, toe compensation and notched specimens.
 4. **When something goes wrong** (60 s): not connected, the LR 10K not answering, Start Test greyed out, autosave after a crash.
 5. **Compression and 3-point bending** (75 s): what changes in Settings, the support span, the results.
 6. **Making extensometer markers** (60 s): laser cutting the dots, the placement guide, 3D-printed specimens. Short and practical; it could also live on the documentation page only.

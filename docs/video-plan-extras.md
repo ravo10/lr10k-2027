@@ -10,7 +10,7 @@ Suggested file names (new buttons in the Help window, and in `scripts/fetch-vide
 |---|---|---|---|
 | 5 | Safety and the zero point | `LR10K_SAFETY.mp4` | 60 s |
 | 6 | Saving and the Excel book | `LR10K_SAVINGANDEXCEL.mp4` | 60 s |
-| 7 | Checking and adjusting the results | `LR10K_CHECKINGRESULTS.mp4` | 75 s |
+| 7 | Checking and adjusting the results | `LR10K_CHECKINGRESULTS.mp4` | 105 s |
 | 8 | When something goes wrong | `LR10K_TROUBLESHOOTING.mp4` | 60 s |
 | 9 | Compression and 3-point bending | `LR10K_COMPRESSIONANDBENDING.mp4` | 75 s |
 | 10 | Making extensometer markers | `LR10K_MAKINGMARKERS.mp4` | 60 s |
@@ -90,9 +90,9 @@ Goal: the student saves the test, finds the files and knows what the Excel book 
 
 ---
 
-## 7. Checking and adjusting the results (about 75 s)
+## 7. Checking and adjusting the results (about 105 s)
 
-Goal: the student checks the automatic points and knows how to fix them, and where the material properties come from.
+Goal: the student checks the automatic points and knows how to fix them, where the material properties come from, and what the too-fast warning, toe compensation and notched specimens are about.
 
 **Film**: none needed.
 
@@ -107,6 +107,9 @@ Goal: the student checks the automatic points and knows how to fix them, and whe
 | `check_05_undo.png` | After Ctrl+Z: the last point removed (console line) | Add a point, Ctrl+Z |
 | `check_06_calculator.png` | The Calculator with the dimensions and the results (E-modulus, strength) | Click the *Calculator* tab |
 | `check_07_stress_strain.png` | The graph switched to stress-strain | *Toggle Graph Type* |
+| `check_08_speed_warning.png` | The warning above the graph that the test was too fast for a trusted E-modulus, with the suggested speed | A stiff specimen pulled fast (e.g. a metal at 40 mm/min, *Start at …* in the speed question) |
+| `check_09_toe.png` | *Toe compensation* and *Follow* above the graph, the strain start moved | A test whose curve starts flat; press *Toe compensation* |
+| `check_10_notched.png` | The Calculator with *Notched specimen* ticked, and the net-section strength | Open a notched test, e.g. `tests/data/aluminium-notched-2026-12-02-test2.lr10k`, tick it |
 
 **Shots**
 
@@ -119,7 +122,10 @@ Goal: the student checks the automatic points and knows how to fix them, and whe
 | 5 | 0:40–0:46 | `check_05` | The console | — | `key` Ctrl+Z | "Ctrl+Z removes the last point you added." |
 | 6 | 0:46–0:58 | `check_06` | The Calculator results | Click the *Calculator* tab | `step` "3 · Calculator", `box` "E-modulus" | "The Calculator turns the points into material properties: E-modulus, strength and strain, from the specimen dimensions." |
 | 7 | 0:58–1:08 | `check_07` | The graph | Click *Toggle Graph Type* | `box` "Toggle Graph Type" | "Toggle Graph Type shows stress against strain, also the true stress." |
-| 8 | 1:08–1:15 | `check_01` | Whole picture | — | `warn` "Crosshead E-modulus is too low: use the extensometer", `end` "Next: Using an extensometer" | "The E-modulus from the crosshead is lower than the material's, because the machine stretches too. For the real value, use the extensometer." |
+| 8 | 1:08–1:18 | `check_08` | The warning above the graph | — | `step` "4 · Speed", `warn` "Too few samples: E-modulus not trusted" | "If the test was too fast for the E-modulus, a warning says so and suggests a speed for the next test. The strength is still fine." |
+| 9 | 1:18–1:27 | `check_09` | *Toe compensation* and the start of the curve | Click *Toe compensation* | `box` "Toe compensation" | "If the curve starts flat, Toe compensation moves the start of the strain to where the straight line meets zero load." |
+| 10 | 1:27–1:37 | `check_10` | The Calculator, *Notched specimen* and the result | Tick *Notched specimen* | `step` "5 · Notched", `box` "Net-section strength" | "For a notched specimen, tick Notched specimen. The result is the net-section strength; the E-modulus and yield are left out." |
+| 11 | 1:37–1:45 | `check_01` | Whole picture | — | `warn` "Crosshead E-modulus is too low: use the extensometer", `end` "Next: Using an extensometer" | "The E-modulus from the crosshead is lower than the material's, because the machine stretches too. For the real value, use the extensometer. Help, Test conditions has more." |
 
 ---
 

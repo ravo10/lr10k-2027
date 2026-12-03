@@ -25,7 +25,7 @@ Start with the software open, **not connected**, and a fresh tab. Settings and t
 | `setup_02_pc_config_ports.png` | *PC Config.* open, showing the COM port list (*Connect/Disconnect to COM*) | Click *PC Config.* |
 | `setup_03_pc_config_connect.png` | *PC Config.* open again after choosing the port: *Connect PC* can be clicked | Choose the port, open *PC Config.* again |
 | `setup_04_connected.png` | Connected: the console's "connected" line, and the state at the top right | Click *Connect PC*, wait for it |
-| `setup_05_settings_speed.png` | Settings, tab *Speed & Load Cell*: tension or compression, crosshead speed | Click the tab |
+| `setup_05_settings_speed.png` | Settings, tab *Speed & Load Cell*: tension or compression, crosshead speed at 5 mm/min (the default since 2.1.0) | Click the tab |
 | `setup_06_settings_limits.png` | Settings, tab *Limits inside LR 10K*, with the load limit | Click the tab |
 | `setup_07_calculator_dimensions.png` | The Calculator with the specimen dimensions filled in (thickness, width or diameter, gauge length) | Click the *Calculator* tab and type them |
 | `setup_08_apply.png` | Settings with *Apply to LR 10K* visible | Back to the Settings tab |
@@ -57,7 +57,7 @@ With recordings, HyperFrames cuts each one to the part that matches the line bei
 | 2 | 0:08–0:14 | `setup_close_power` | — | — | `step` "1 · Power on" | "Switch the LR 10K on first, and wait until it has started." |
 | 3 | 0:14–0:20 | `setup_01` → `setup_02` | Whole picture, then the menu at the top left: x 0.15, y 0.12, zoom 2.5 | To *PC Config.*, click at 0:15; cut to `setup_02`; down to the COM port, click at 0:18 | `step` "2 · Connect", `box` "COM port" | "In PC Config., choose the LR 10K's COM port…" |
 | 4 | 0:20–0:28 | `setup_03` → `setup_04` | Same, then pan to the console and the top right: x 0.75, y 0.3, zoom 1.4 | To *Connect PC*, click at 0:21; cut to `setup_04` | `box` "Connect PC", then `box` around the console line and the state: "Connected" | "…and press 'Connect PC'. The console confirms it, and the state at the top right says Connected." |
-| 5 | 0:28–0:37 | `setup_05` | To Settings: x 0.88, y 0.35, zoom 2.2 | To *Tension* / *Compression*, then to the crosshead speed | `step` "3 · Settings", `box` "Crosshead speed" | "In Settings, choose tension or compression, then the crosshead speed, for example 10 millimetres a minute for plastics." |
+| 5 | 0:28–0:37 | `setup_05` | To Settings: x 0.88, y 0.35, zoom 2.2 | To *Tension* / *Compression*, then to the crosshead speed | `step` "3 · Settings", `box` "Crosshead speed", text "5 mm/min" | "In Settings, choose tension or compression, then the crosshead speed: 5 millimetres a minute, the default, gives a trusted E-modulus." |
 | 6 | 0:37–0:45 | `setup_06` | Same place | Click the tab *Limits inside LR 10K* at 0:38, to the load limit | `box` "Load limit" | "Set the load limit below what the grips and specimen allow." |
 | 7 | 0:45–0:57 | `setup_07` | Same place (the Calculator tab) | Click the *Calculator* tab at 0:46, then along thickness, width, length | `box` "Dimensions" | "Type the specimen's thickness and width, or its diameter, and the gauge length. Measure them; the results are only as good as these numbers." |
 | 8 | 0:57–1:03 | `setup_08` → `setup_09` | To the *Apply* button: zoom 3; at the click out to x 0.6, y 0.5, zoom 1.3 so the console shows | Click *Settings* tab, then *Apply to LR 10K* at 0:59 | `box` "Apply to LR 10K", click sound | "Then 'Apply to LR 10K'. The setup is sent to the machine." |

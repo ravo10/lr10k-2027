@@ -24,11 +24,11 @@ $videos = @(
        Optional = @() },
     @{ Folder = '03_CompletingATest'; Plan = 'video-plan-test.md'; Export = 'LR10K_COMPLETEATEST.mp4'; Voice = 'voice_test.wav'
        Film = @('test_cam_intro.mp4', 'test_close_clamp.mp4', 'test_close_running.mp4', 'test_close_break.mp4', 'test_cam_end.mp4')
-       Screen = @('test_01_zero_point.png', 'test_02_zeroed.png', 'test_03_file_menu.png', 'test_04_folder_dialog.png', 'test_05_start_tooltip.png', 'test_06_start.png', 'test_07_running.png', 'test_08_ended.png', 'test_09_points.png', 'test_10_point_moved.png', 'test_11_description.png', 'test_12_saved.png', 'test_13_new_tab.png')
+       Screen = @('test_01_zero_point.png', 'test_02_zeroed.png', 'test_03_file_menu.png', 'test_04_folder_dialog.png', 'test_05_start_tooltip.png', 'test_06_start.png', 'test_15_speed_question.png', 'test_07_running.png', 'test_08_ended.png', 'test_09_points.png', 'test_10_point_moved.png', 'test_11_description.png', 'test_12_saved.png', 'test_13_new_tab.png')
        Optional = @('test_clip_graph.mp4', 'test_cam_viewing_editing_a_test_14.mp4') },
     @{ Folder = '04_UsingAnExtensometer'; Plan = 'video-plan-extensometer.md'; Export = 'LR10K_USINGANEXTENSIOMETER.mp4'; Voice = 'voice_ext.wav'
        Film = @('ext_close_dots.mp4', 'ext_close_guide.mp4', 'ext_cam_camera.mp4', 'ext_cam_end.mp4')
-       Screen = @('ext_01_view_menu.png', 'ext_02_hardware_menu.png', 'ext_03_camera.png', 'ext_04_pick.png', 'ext_05_mask.png', 'ext_06_l0_tracking.png', 'ext_07_noise.png', 'ext_08_record_menu.png', 'ext_09_zero_point.png')
+       Screen = @('ext_01_view_menu.png', 'ext_02_hardware_menu.png', 'ext_03_camera.png', 'ext_04_pick.png', 'ext_05_mask.png', 'ext_06_l0_tracking.png', 'ext_07_noise.png', 'ext_08_record_menu.png', 'ext_09_zero_point.png', 'ext_10_lost_markers.png')
        Optional = @('ext_clip_tracking.mp4') },
     @{ Folder = '05_Safety'; Plan = 'video-plan-extras.md'; Export = 'LR10K_SAFETY.mp4'; Voice = 'voice_safety.wav'
        Film = @('safety_cam_intro.mp4', 'safety_close_stopbutton.mp4', 'safety_close_blocker.mp4', 'safety_cam_end.mp4')
@@ -40,7 +40,7 @@ $videos = @(
        Optional = @('excel_cam_intro.mp4') },
     @{ Folder = '07_CheckingResults'; Plan = 'video-plan-extras.md'; Export = 'LR10K_CHECKINGRESULTS.mp4'; Voice = 'voice_check.wav'
        Film = @()
-       Screen = @('check_01_points.png', 'check_02_e_limits.png', 'check_03_point_moved.png', 'check_04_autoplace.png', 'check_05_undo.png', 'check_06_calculator.png', 'check_07_stress_strain.png')
+       Screen = @('check_01_points.png', 'check_02_e_limits.png', 'check_03_point_moved.png', 'check_04_autoplace.png', 'check_05_undo.png', 'check_06_calculator.png', 'check_07_stress_strain.png', 'check_08_speed_warning.png', 'check_09_toe.png', 'check_10_notched.png')
        Optional = @() },
     @{ Folder = '08_WhenSomethingGoesWrong'; Plan = 'video-plan-extras.md'; Export = 'LR10K_TROUBLESHOOTING.mp4'; Voice = 'voice_trouble.wav'
        Film = @()
